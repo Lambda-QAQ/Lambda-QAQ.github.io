@@ -1,0 +1,783 @@
+<!DOCTYPE html><html lang="zh-CN" data-theme="light"><head><meta charset="UTF-8"><meta http-equiv="X-UA-Compatible" content="IE=edge"><meta name="viewport" content="width=device-width, initial-scale=1.0,viewport-fit=cover"><title>周报week6 | Blog！！！</title><meta name="author" content="Lambda"><meta name="copyright" content="Lambda"><meta name="format-detection" content="telephone=no"><meta name="theme-color" content="#ffffff"><meta name="description" content="ret2csu 与多寄存调用链、整数漏洞、沙箱规则与文件读取、堆管理与基础 UAF">
+<meta property="og:type" content="article">
+<meta property="og:title" content="周报week6">
+<meta property="og:url" content="https://lambda.monster/2026/11/29/%E5%91%A8%E6%8A%A5week6/index.html">
+<meta property="og:site_name" content="Blog！！！">
+<meta property="og:description" content="ret2csu 与多寄存调用链、整数漏洞、沙箱规则与文件读取、堆管理与基础 UAF">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:image" content="https://lambda.monster/img/avatar.jpg">
+<meta property="article:published_time" content="2026-11-29T10:26:29.142Z">
+<meta property="article:modified_time" content="2026-11-29T10:27:15.918Z">
+<meta property="article:author" content="Lambda">
+<meta property="article:tag" content="Pwn">
+<meta property="article:tag" content="ROP">
+<meta property="article:tag" content="UAF">
+<meta property="article:tag" content="ret2csu">
+<meta property="article:tag" content="周报">
+<meta property="article:tag" content="堆">
+<meta property="article:tag" content="整数漏洞">
+<meta property="article:tag" content="沙箱">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:image" content="https://lambda.monster/img/avatar.jpg"><script type="application/ld+json">{
+  "@context": "https://schema.org",
+  "@type": "BlogPosting",
+  "headline": "周报week6",
+  "url": "https://lambda.monster/2026/11/29/%E5%91%A8%E6%8A%A5week6/",
+  "image": "https://lambda.monster/img/avatar.jpg",
+  "datePublished": "2026-11-29T10:26:29.142Z",
+  "dateModified": "2026-11-29T10:27:15.918Z",
+  "author": [
+    {
+      "@type": "Person",
+      "name": "Lambda",
+      "url": "https://lambda.monster"
+    }
+  ]
+}</script><link rel="shortcut icon" href="/img/favicon.png"><link rel="canonical" href="https://lambda.monster/2026/11/29/%E5%91%A8%E6%8A%A5week6/index.html"><link rel="preconnect" href="//cdn.jsdelivr.net"/><link rel="preconnect" href="//busuanzi.ibruce.info"/><link rel="stylesheet" href="/css/index.css?v=5.7.0"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@7.3.1/css/all.min.css"><script>
+    (() => {
+      
+    const saveToLocal = {
+      set: (key, value, ttl) => {
+        const data = { value }
+
+        if (ttl != null) {
+          data.expiry = Date.now() + ttl * 86400000
+        }
+
+        localStorage.setItem(key, JSON.stringify(data))
+      },
+      get: key => {
+        const itemStr = localStorage.getItem(key)
+        if (!itemStr) return
+
+        try {
+          const data = JSON.parse(itemStr)
+
+          if (data.expiry && Date.now() > data.expiry) {
+            localStorage.removeItem(key)
+            return
+          }
+
+          return data.value
+        } catch {
+          localStorage.removeItem(key)
+        }
+      }
+    }
+
+    const scriptCache = new Map()
+    const cssCache = new Map()
+    window.btf = {
+      saveToLocal,
+      getScript: (url, attr = {}) => {
+        if (scriptCache.has(url)) {
+          return scriptCache.get(url)
+        }
+
+        const promise = new Promise((resolve, reject) => {
+          const script = document.createElement('script')
+
+          script.src = url
+          script.async = true
+
+          for (const key in attr) {
+            script.setAttribute(key, attr[key])
+          }
+
+          script.onload = resolve
+          script.onerror = reject
+
+          document.head.appendChild(script)
+        })
+
+        scriptCache.set(url, promise)
+
+        return promise
+      },
+      getCSS: (url, id) => {
+        if (cssCache.has(url)) {
+          return cssCache.get(url)
+        }
+
+        const promise = new Promise((resolve, reject) => {
+          const link = document.createElement('link')
+
+          link.rel = 'stylesheet'
+          link.href = url
+
+          if (id) {
+            link.id = id
+          }
+
+          link.onload = resolve
+          link.onerror = reject
+
+          document.head.appendChild(link)
+        })
+
+        cssCache.set(url, promise)
+
+        return promise
+      },
+      addGlobalFn: (key, fn, name = false, parent = window) => {
+        if (!false && key.startsWith('pjax')) return
+        const globalFn = parent.globalFn || {}
+        globalFn[key] = globalFn[key] || {}
+        globalFn[key][name || Object.keys(globalFn[key]).length] = fn
+        parent.globalFn = globalFn
+      }
+    }
+  
+      
+      const metaThemeColor = document.querySelector('meta[name="theme-color"]')
+      const activateDarkMode = () => {
+        document.documentElement.dataset.theme = 'dark'
+        if (metaThemeColor !== null) {
+          metaThemeColor.setAttribute('content', '#0d0d0d')
+        }
+      }
+      const activateLightMode = () => {
+        document.documentElement.dataset.theme = 'light'
+        if (metaThemeColor !== null) {
+          metaThemeColor.setAttribute('content', '#ffffff')
+        }
+      }
+
+      btf.activateDarkMode = activateDarkMode
+      btf.activateLightMode = activateLightMode
+
+      const theme = saveToLocal.get('theme')
+    
+          theme === 'dark' ? activateDarkMode() : theme === 'light' ? activateLightMode() : null
+        
+      
+      const asideStatus = saveToLocal.get('aside-status')
+      if (asideStatus !== undefined) {
+        document.documentElement.classList.toggle('hide-aside', asideStatus === 'hide')
+      }
+    
+      
+    const detectApple = () => {
+      if (/iPad|iPhone|iPod|Macintosh/.test(navigator.userAgent)) {
+        document.documentElement.classList.add('apple')
+      }
+    }
+    detectApple()
+  
+    })()
+  </script><script>const GLOBAL_CONFIG = {
+  root: '/',
+  algolia: undefined,
+  localSearch: {"path":"/search.xml","preload":false,"top_n_per_article":1,"unescape":false,"pagination":{"enable":false,"hitsPerPage":8},"languages":{"hits_empty":"未找到符合您查询的内容：${query}","hits_stats":"共找到 ${hits} 篇文章"}},
+  translate: undefined,
+  highlight: {"plugin":"highlight.js","highlightCopy":true,"highlightLang":true,"highlightHeightLimit":false,"highlightFullpage":false,"highlightMacStyle":false},
+  copy: {
+    success: '复制成功',
+    error: '复制失败',
+    noSupport: '浏览器不支持'
+  },
+  relativeDate: {
+    homepage: false,
+    post: false
+  },
+  runtime: '',
+  dateSuffix: {
+    just: '刚刚',
+    min: '分钟前',
+    hour: '小时前',
+    day: '天前',
+    month: '个月前'
+  },
+  copyright: undefined,
+  lightbox: 'null',
+  Snackbar: undefined,
+  infinitegrid: {
+    js: 'https://cdn.jsdelivr.net/npm/@egjs/infinitegrid@4.13.0/dist/infinitegrid.min.js',
+    buttonText: '加载更多'
+  },
+  isPhotoFigcaption: false,
+  islazyloadPlugin: false,
+  isAnchor: false,
+  percent: {
+    toc: true,
+    rightside: false,
+  },
+  autoDarkmode: false
+}</script><script id="config-diff">var GLOBAL_CONFIG_SITE = {
+  title: '周报week6',
+  isHighlightShrink: false,
+  isToc: true,
+  pageType: 'post'
+}</script><link rel="stylesheet" href="/css/three-columns.css"><link rel="stylesheet" href="/css/post-banner.css"><meta name="generator" content="Hexo 8.1.2"></head><body><div id="sidebar"><div id="menu-mask"></div><div id="sidebar-menus"><div class="avatar-img text-center"><img src="/img/avatar.jpg" onerror="this.onerror=null;this.src='/img/friend_404.gif'" alt="avatar"/></div><div class="site-data text-center"><a href="/archives/"><div class="headline">文章</div><div class="length-num">16</div></a><a href="/tags/"><div class="headline">标签</div><div class="length-num">13</div></a><a href="/categories/"><div class="headline">分类</div><div class="length-num">0</div></a></div><div class="menus_items"><div class="menus_item"><a class="site-page" href="/"><i class="fa-fw fas fa-home"></i><span> 首页</span></a></div><div class="menus_item"><a class="site-page" href="/archives/"><i class="fa-fw fas fa-archive"></i><span> 归档</span></a></div><div class="menus_item"><a class="site-page" href="/categories/"><i class="fa-fw fas fa-folder"></i><span> 分类</span></a></div><div class="menus_item"><a class="site-page" href="/tags/"><i class="fa-fw fas fa-tags"></i><span> 标签</span></a></div></div></div></div><div class="post" id="body-wrap"><header class="post-bg" id="page-header" style="background-image: url(/img/post-banner.gif);"><nav id="nav"><span id="blog-info"><a class="nav-site-title" href="/"><span class="site-name">龟速学习中...</span></a><a class="nav-page-title" href="/"><span class="site-name">周报week6</span><span class="site-name"><i class="fa-solid fa-circle-arrow-left"></i><span>  返回首页</span></span></a></span><div id="menus"><div id="search-button"><span class="site-page social-icon search"><i class="fas fa-search fa-fw"></i><span> 搜索</span></span></div><div class="menus_items"><div class="menus_item"><a class="site-page" href="/"><i class="fa-fw fas fa-home"></i><span> 首页</span></a></div><div class="menus_item"><a class="site-page" href="/archives/"><i class="fa-fw fas fa-archive"></i><span> 归档</span></a></div><div class="menus_item"><a class="site-page" href="/categories/"><i class="fa-fw fas fa-folder"></i><span> 分类</span></a></div><div class="menus_item"><a class="site-page" href="/tags/"><i class="fa-fw fas fa-tags"></i><span> 标签</span></a></div></div><div id="toggle-menu"><span class="site-page"><i class="fas fa-bars fa-fw"></i></span></div></div></nav><div id="post-info"><h1 class="post-title">周报week6</h1><div id="post-meta"><div class="meta-firstline"><span class="post-meta-date"><i class="far fa-calendar-alt fa-fw post-meta-icon"></i><span class="post-meta-label">发表于</span><time class="post-meta-date-created" datetime="2026-11-29T10:26:29.142Z" title="发表于 2026-11-29 18:26:29">2026-11-29</time><span class="post-meta-separator">|</span><i class="fas fa-history fa-fw post-meta-icon"></i><span class="post-meta-label">更新于</span><time class="post-meta-date-updated" datetime="2026-11-29T10:27:15.918Z" title="更新于 2026-11-29 18:27:15">2026-11-29</time></span></div><div class="meta-secondline"><span class="post-meta-separator">|</span><span class="post-meta-pv-cv" id="" data-flag-title=""><i class="far fa-eye fa-fw post-meta-icon"></i><span class="post-meta-label">浏览量:</span><span id="busuanzi_value_page_pv"><i class="fa-solid fa-spinner fa-spin"></i></span></span></div></div></div></header><main class="layout" id="content-inner"><div id="post"><article class="container post-content" id="article-container"><h1 id="周报：ret2csu-与调用链-·-整数漏洞-·-沙箱与基础堆"><a href="#周报：ret2csu-与调用链-·-整数漏洞-·-沙箱与基础堆" class="headerlink" title="周报：ret2csu 与调用链 · 整数漏洞 · 沙箱与基础堆"></a>周报：ret2csu 与调用链 · 整数漏洞 · 沙箱与基础堆</h1><blockquote>
+<p>本周期整理四块知识：<strong>ret2csu 与多寄存调用链、整数漏洞、沙箱规则与文件读取、堆管理与基础 UAF</strong>。</p>
+<p>本文以 <strong>Linux、x86-64</strong> 为主要背景。指令片段、地址、长度及代码均用于解释机制，实际分析必须以当前二进制、运行环境及 glibc 版本为准。</p>
+<p><strong>知识整理不等于全部独立掌握</strong>，实操状态在文末单独标注。</p>
+</blockquote>
+<h2 id="学了什么："><a href="#学了什么：" class="headerlink" title="学了什么："></a>学了什么：</h2><h3 id="一、ret2csu-与多寄存调用链"><a href="#一、ret2csu-与多寄存调用链" class="headerlink" title="一、ret2csu 与多寄存调用链"></a>一、ret2csu 与多寄存调用链</h3><h4 id="1-为什么需要它：控制返回地址之后，还要准备参数"><a href="#1-为什么需要它：控制返回地址之后，还要准备参数" class="headerlink" title="1. 为什么需要它：控制返回地址之后，还要准备参数"></a>1. 为什么需要它：控制返回地址之后，还要准备参数</h4><p>ROP 利用程序中已有的短指令片段组织执行流程。这些片段通常称为 <strong>gadget</strong>。</p>
+<p>控制返回地址，只解决了“下一步执行哪里”的问题。要正确调用函数，还需要满足：</p>
+<ul>
+<li>参数位于正确的寄存器中。</li>
+<li>参数值、指针及指向的内容有效。</li>
+<li>函数返回后能进入下一段链。</li>
+<li>栈满足调用约定要求。</li>
+<li>gadget 的额外指令不会破坏后续状态。</li>
+</ul>
+<p>在 x86-64 Linux 常见的 System V 函数调用约定中，前六个整数或指针参数依次使用：</p>
+<table>
+<thead>
+<tr>
+<th>参数位置</th>
+<th>寄存器</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>第一个</td>
+<td><code>rdi</code></td>
+</tr>
+<tr>
+<td>第二个</td>
+<td><code>rsi</code></td>
+</tr>
+<tr>
+<td>第三个</td>
+<td><code>rdx</code></td>
+</tr>
+<tr>
+<td>第四个</td>
+<td><code>rcx</code></td>
+</tr>
+<tr>
+<td>第五个</td>
+<td><code>r8</code></td>
+</tr>
+<tr>
+<td>第六个</td>
+<td><code>r9</code></td>
+</tr>
+</tbody></table>
+<p>例如：</p>
+<figure class="highlight c"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">write(<span class="number">1</span>, buf, <span class="number">32</span>);</span><br></pre></td></tr></table></figure>
+
+<p>调用前需要：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line">rdi = 1</span><br><span class="line">rsi = buf 的地址</span><br><span class="line">rdx = 32</span><br></pre></td></tr></table></figure>
+
+<p>如果程序缺少方便的 <code>pop rdx; ret</code> 等 gadget，就要寻找能够组合完成传参的其他指令。</p>
+<p><strong>ret2csu 的作用，就是借用特定二进制中的 CSU 指令片段，设置多个参数并完成一次间接调用。</strong></p>
+<h4 id="2-CSU-两段-gadget-如何配合"><a href="#2-CSU-两段-gadget-如何配合" class="headerlink" title="2. CSU 两段 gadget 如何配合"></a>2. CSU 两段 gadget 如何配合</h4><p>一种典型形式如下，实际寄存器对应关系需要重新检查。</p>
+<p>第一段：从栈上装入多个寄存器。</p>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br></pre></td><td class="code"><pre><span class="line">pop rbx</span><br><span class="line">pop rbp</span><br><span class="line">pop r12</span><br><span class="line">pop r13</span><br><span class="line">pop r14</span><br><span class="line">pop r15</span><br><span class="line">ret</span><br></pre></td></tr></table></figure>
+
+<p>第二段：搬运参数并调用函数。</p>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><span class="line">mov rdx, r15</span><br><span class="line">mov rsi, r14</span><br><span class="line">mov edi, r13d</span><br><span class="line">call qword ptr [r12 + rbx*8]</span><br></pre></td></tr></table></figure>
+
+<p>在这个版本中：</p>
+<table>
+<thead>
+<tr>
+<th>设置的寄存器</th>
+<th>用途</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>r15</code></td>
+<td>搬到 <code>rdx</code>，作为第三个参数</td>
+</tr>
+<tr>
+<td><code>r14</code></td>
+<td>搬到 <code>rsi</code>，作为第二个参数</td>
+</tr>
+<tr>
+<td><code>r13d</code></td>
+<td>搬到 <code>edi</code>，设置第一个参数</td>
+</tr>
+<tr>
+<td><code>r12</code>、<code>rbx</code></td>
+<td>决定从哪里读取目标函数地址</td>
+</tr>
+<tr>
+<td><code>rbp</code></td>
+<td>配合后续比较，控制是否继续循环</td>
+</tr>
+</tbody></table>
+<p>执行过程可以概括为：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br></pre></td><td class="code"><pre><span class="line">栈上的数据</span><br><span class="line">    ↓ pop</span><br><span class="line">rbx、rbp、r12～r15</span><br><span class="line">    ↓ mov</span><br><span class="line">rdi、rsi、rdx</span><br><span class="line">    ↓ 间接 call</span><br><span class="line">目标函数</span><br></pre></td></tr></table></figure>
+
+<p><strong>注意：不是所有现代 ELF 都存在这套 CSU gadget，不能直接套用固定模板。</strong></p>
+<h4 id="3-间接调用：地址与地址中的内容要分清"><a href="#3-间接调用：地址与地址中的内容要分清" class="headerlink" title="3. 间接调用：地址与地址中的内容要分清"></a>3. 间接调用：地址与地址中的内容要分清</h4><figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">call qword ptr [r12 + rbx*8]</span><br></pre></td></tr></table></figure>
+
+<p>方括号表示访问内存。它的过程是：</p>
+<ol>
+<li>计算 <code>r12 + rbx*8</code>。</li>
+<li>从这个内存位置读取一个 8 字节地址。</li>
+<li>调用读出的地址。</li>
+</ol>
+<p>因此要区分：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line">存放函数地址的位置</span><br><span class="line">        ≠</span><br><span class="line">函数代码本身的地址</span><br></pre></td></tr></table></figure>
+
+<p>例如，某个 GOT 表项中保存着函数的运行时地址，可以让上面的内存表达式指向该表项。</p>
+<p><strong>GOT（全局偏移表）</strong> 是数据表，不是函数代码；读取表项得到的值，才是后续调用使用的地址。</p>
+<h4 id="4-调用结束后，还要处理循环和栈清理"><a href="#4-调用结束后，还要处理循环和栈清理" class="headerlink" title="4. 调用结束后，还要处理循环和栈清理"></a>4. 调用结束后，还要处理循环和栈清理</h4><p>典型 CSU 调用片段后面可能有：</p>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line">add rbx, 1</span><br><span class="line">cmp rbp, rbx</span><br><span class="line">jne ...</span><br></pre></td></tr></table></figure>
+
+<p>如果希望只执行一次，常见设置为：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">rbx = 0</span><br><span class="line">rbp = 1</span><br></pre></td></tr></table></figure>
+
+<p>执行一次后：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line">rbx 从 0 变成 1</span><br><span class="line">与 rbp 相等</span><br><span class="line">退出循环</span><br></pre></td></tr></table></figure>
+
+<p>后面通常还有栈清理，例如：</p>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br></pre></td><td class="code"><pre><span class="line">add rsp, 8</span><br><span class="line">pop rbx</span><br><span class="line">pop rbp</span><br><span class="line">pop r12</span><br><span class="line">pop r13</span><br><span class="line">pop r14</span><br><span class="line">pop r15</span><br><span class="line">ret</span><br></pre></td></tr></table></figure>
+
+<p>所以 payload 不只包含“参数和函数地址”，还要为这些指令预留栈槽。</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br></pre></td><td class="code"><pre><span class="line">CSU 装载 gadget</span><br><span class="line">六个寄存器的值</span><br><span class="line">CSU 调用 gadget</span><br><span class="line">被 add rsp 跳过的占位槽</span><br><span class="line">被连续 pop 消耗的占位槽</span><br><span class="line">下一段链的地址</span><br></pre></td></tr></table></figure>
+
+<p><strong>必须逐条数清实际指令消耗多少栈空间，不能只记占位数量。</strong></p>
+<h4 id="5-第一参数的-32-位限制"><a href="#5-第一参数的-32-位限制" class="headerlink" title="5. 第一参数的 32 位限制"></a>5. 第一参数的 32 位限制</h4><figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">mov edi, r13d</span><br></pre></td></tr></table></figure>
+
+<p>不是把完整的 <code>r13</code> 复制到 <code>rdi</code>。</p>
+<p>在 x86-64 中，写入 <code>edi</code> 会清零 <code>rdi</code> 的高 32 位。因此，这种形式不能原样传递任意 64 位地址。</p>
+<p>判断能否使用时，要检查：</p>
+<ul>
+<li>第一参数是小整数还是指针？</li>
+<li>指针能否用低 32 位完整表示？</li>
+<li>是否需要其他 gadget 补充设置 <code>rdi</code>？</li>
+</ul>
+<h4 id="6-多次函数调用如何串起来"><a href="#6-多次函数调用如何串起来" class="headerlink" title="6. 多次函数调用如何串起来"></a>6. 多次函数调用如何串起来</h4><p>无论使用普通多寄存器 gadget，还是 CSU 组合，连续调用的核心都是：</p>
+<blockquote>
+<p><strong>把前一个函数的返回地址，安排成下一段准备参数的入口。</strong></p>
+</blockquote>
+<p>假设有：</p>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><span class="line">pop rdi</span><br><span class="line">pop rsi</span><br><span class="line">pop rdx</span><br><span class="line">ret</span><br></pre></td></tr></table></figure>
+
+<p>调用链可示意为：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br></pre></td><td class="code"><pre><span class="line">参数 gadget</span><br><span class="line">A 的参数 1</span><br><span class="line">A 的参数 2</span><br><span class="line">A 的参数 3</span><br><span class="line">函数 A 地址</span><br><span class="line"></span><br><span class="line">参数 gadget</span><br><span class="line">B 的参数 1</span><br><span class="line">B 的参数 2</span><br><span class="line">B 的参数 3</span><br><span class="line">函数 B 地址</span><br><span class="line"></span><br><span class="line">后续地址</span><br></pre></td></tr></table></figure>
+
+<p>流程：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><span class="line">设置 A 参数 → 调用 A → A 返回</span><br><span class="line">                         ↓</span><br><span class="line">设置 B 参数 ← 进入下一段 gadget</span><br><span class="line">    ↓</span><br><span class="line">调用 B → 继续后续链</span><br></pre></td></tr></table></figure>
+
+<p><strong>不能默认函数 A 返回后，参数寄存器仍保持原值。</strong> <code>rdi</code>、<code>rsi</code>、<code>rdx</code> 等属于可能被调用函数改写的寄存器，需要时应重新设置。</p>
+<h4 id="7-栈对齐与传参验证"><a href="#7-栈对齐与传参验证" class="headerlink" title="7. 栈对齐与传参验证"></a>7. 栈对齐与传参验证</h4><p>常见 System V 调用约定下，正常函数入口通常满足：</p>
+<p>$$<br>rsp \bmod 16 &#x3D; 8<br>$$</p>
+<p>单独执行一个 <code>ret</code>，会从栈上取走一个 8 字节地址，使 <code>rsp</code> 增加 8，因此可以用于调整对齐。</p>
+<p>但不能机械地“每个函数前都补一个 <code>ret</code>”，应根据前面 <code>pop</code>、<code>ret</code> 等操作实际消耗的栈槽判断。</p>
+<p>此前传参练习已经验证过：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><span class="line">把 pop rdi; ret 后面的参数槽</span><br><span class="line">从 0x1234 改成 0x2222</span><br><span class="line">        ↓</span><br><span class="line">目标函数收到的参数随之改变</span><br></pre></td></tr></table></figure>
+
+<p>这说明参数确实来自对应的 payload 槽位。</p>
+<p><strong>核对要点：</strong></p>
+<ul>
+<li>目标函数入口的 <code>rdi</code>、<code>rsi</code>、<code>rdx</code> 是否正确？</li>
+<li><code>rsp</code> 是否满足对齐？</li>
+<li>栈顶是否是预期返回地址？</li>
+<li>gadget 是否额外修改了寄存器或内存？</li>
+<li>CSU 返回后是否正确跨过清理部分？</li>
+</ul>
+<hr>
+<h3 id="二、整数漏洞"><a href="#二、整数漏洞" class="headerlink" title="二、整数漏洞"></a>二、整数漏洞</h3><h4 id="1-原理：程序使用的不是无限精度整数"><a href="#1-原理：程序使用的不是无限精度整数" class="headerlink" title="1. 原理：程序使用的不是无限精度整数"></a>1. 原理：程序使用的不是无限精度整数</h4><p>整数类型有位宽和表示范围。危险往往来自：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line">程序期待的数学结果</span><br><span class="line">        ≠</span><br><span class="line">机器中保存或转换后的结果</span><br></pre></td></tr></table></figure>
+
+<p>例如长度检查认为某个值很小，但实际传给读取、复制或分配函数时，它可能已经变成另一个值。</p>
+<h4 id="2-无符号整数回绕"><a href="#2-无符号整数回绕" class="headerlink" title="2. 无符号整数回绕"></a>2. 无符号整数回绕</h4><p>$n$ 位无符号整数的范围为：</p>
+<p>$$<br>0 \le x \le 2^n-1<br>$$</p>
+<p>运算结果按模 $2^n$ 处理：</p>
+<p>$$<br>x_{\text{保存}}&#x3D;x_{\text{数学结果}}\bmod 2^n<br>$$</p>
+<p>以 8 位无符号整数为例：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">255 + 1 → 0</span><br><span class="line">0 - 1   → 255</span><br></pre></td></tr></table></figure>
+
+<p>因此：</p>
+<ul>
+<li>加法或乘法可能把大结果变成小值。</li>
+<li>减法可能把预期的负数变成大正数。</li>
+</ul>
+<p><strong>有符号整数溢出在 C 中属于未定义行为，不能一概按无符号回绕理解。</strong></p>
+<h4 id="3-有符号与无符号转换"><a href="#3-有符号与无符号转换" class="headerlink" title="3. 有符号与无符号转换"></a>3. 有符号与无符号转换</h4><p>将 <code>-1</code> 转换成 32 位无符号整数，会得到：</p>
+<p>$$<br>2^{32}-1&#x3D;4294967295<br>$$</p>
+<p>典型危险模式：</p>
+<figure class="highlight c"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><span class="line"><span class="type">int</span> len = <span class="number">-1</span>;</span><br><span class="line"></span><br><span class="line"><span class="keyword">if</span> (len &lt; <span class="number">100</span>) &#123;</span><br><span class="line">    read(fd, buf, len);</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+
+<p>问题在于：</p>
+<ol>
+<li><code>len &lt; 100</code> 没有排除负数。</li>
+<li><code>read</code> 的长度参数是无符号类型 <code>size_t</code>。</li>
+<li>负数转换后可能成为很大的长度请求。</li>
+</ol>
+<p>这不代表读取一定成功，但说明<strong>检查没有正确约束最终使用的长度</strong>。</p>
+<p>混合有符号、无符号比较时，还要检查比较前是否已经发生类型转换，不能只按字面判断大小。</p>
+<h4 id="4-截断：检查值与使用值不一致"><a href="#4-截断：检查值与使用值不一致" class="headerlink" title="4. 截断：检查值与使用值不一致"></a>4. 截断：检查值与使用值不一致</h4><p>较宽整数转换为较窄的无符号类型时，会丢失高位。</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">原值：0x1234</span><br><span class="line">转换为 8 位无符号整数：0x34</span><br></pre></td></tr></table></figure>
+
+<p>如果程序：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">用截断后的值检查</span><br><span class="line">用未截断的原值读取或复制</span><br></pre></td></tr></table></figure>
+
+<p>就可能出现“检查通过，实际操作却超出限制”。</p>
+<p>分析时应追踪同一个输入经过了哪些变量和类型，而不是只看某一个 <code>if</code>。</p>
+<h4 id="5-大小计算溢出"><a href="#5-大小计算溢出" class="headerlink" title="5. 大小计算溢出"></a>5. 大小计算溢出</h4><p>常见分配关系：</p>
+<p>$$<br>分配大小&#x3D;元素数量\times 单个元素大小<br>$$</p>
+<p>如果乘法回绕：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br></pre></td><td class="code"><pre><span class="line">输入很大的元素数量</span><br><span class="line">        ↓</span><br><span class="line">乘积回绕为较小值</span><br><span class="line">        ↓</span><br><span class="line">只分配小块内存</span><br><span class="line">        ↓</span><br><span class="line">仍按原始数量写入</span><br><span class="line">        ↓</span><br><span class="line">发生越界</span><br></pre></td></tr></table></figure>
+
+<p>稳妥检查应发生在运算之前。例如，对无符号大小计算，在 <code>size</code> 非零时，应先保证：</p>
+<p>$$<br>count \le \left\lfloor \frac{SIZE_MAX}{size}\right\rfloor<br>$$</p>
+<p>然后再计算乘积。</p>
+<h4 id="6-整数漏洞核对顺序"><a href="#6-整数漏洞核对顺序" class="headerlink" title="6. 整数漏洞核对顺序"></a>6. 整数漏洞核对顺序</h4><table>
+<thead>
+<tr>
+<th>检查项</th>
+<th>要问的问题</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>类型</td>
+<td>有符号还是无符号？多少位？</td>
+</tr>
+<tr>
+<td>运算</td>
+<td>加、减、乘是否可能越界？</td>
+</tr>
+<tr>
+<td>转换</td>
+<td>有没有变窄或改变符号含义？</td>
+</tr>
+<tr>
+<td>比较</td>
+<td>比较之前发生了什么隐式转换？</td>
+</tr>
+<tr>
+<td>使用</td>
+<td>最终传给分配、复制、读取的值是什么？</td>
+</tr>
+</tbody></table>
+<p><strong>重点不是看到一个异常整数就结束，而是继续判断它能否造成实际的内存访问问题。</strong></p>
+<hr>
+<h3 id="三、沙箱规则与文件读取"><a href="#三、沙箱规则与文件读取" class="headerlink" title="三、沙箱规则与文件读取"></a>三、沙箱规则与文件读取</h3><h4 id="1-为什么控制执行流后还要看沙箱"><a href="#1-为什么控制执行流后还要看沙箱" class="headerlink" title="1. 为什么控制执行流后还要看沙箱"></a>1. 为什么控制执行流后还要看沙箱</h4><p>ROP 能改变执行顺序，但不能自动绕过操作系统施加的限制。</p>
+<p><strong>seccomp</strong> 是 Linux 提供的系统调用过滤机制。具体规则可能限制：</p>
+<ul>
+<li>系统调用号。</li>
+<li>系统调用参数。</li>
+<li>架构等调用上下文。</li>
+<li>不符合条件时采取的动作。</li>
+</ul>
+<p>因此，需要从：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">能否调用某个函数？</span><br></pre></td></tr></table></figure>
+
+<p>进一步判断：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">这个函数最终发起的系统调用是否被允许？</span><br></pre></td></tr></table></figure>
+
+<p>某条路线被禁止，不代表所有路线都可行；必须以具体规则为准。</p>
+<h4 id="2-函数调用与系统调用的区别"><a href="#2-函数调用与系统调用的区别" class="headerlink" title="2. 函数调用与系统调用的区别"></a>2. 函数调用与系统调用的区别</h4><table>
+<thead>
+<tr>
+<th>项目</th>
+<th>普通函数调用</th>
+<th>x86-64 Linux 系统调用</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>操作选择</td>
+<td>函数入口地址</td>
+<td><code>rax</code> 中的系统调用号</td>
+</tr>
+<tr>
+<td>参数 1～3</td>
+<td><code>rdi</code>、<code>rsi</code>、<code>rdx</code></td>
+<td><code>rdi</code>、<code>rsi</code>、<code>rdx</code></td>
+</tr>
+<tr>
+<td>参数 4</td>
+<td><code>rcx</code></td>
+<td><code>r10</code></td>
+</tr>
+<tr>
+<td>参数 5～6</td>
+<td><code>r8</code>、<code>r9</code></td>
+<td><code>r8</code>、<code>r9</code></td>
+</tr>
+<tr>
+<td>进入方式</td>
+<td>常见为 <code>call</code>，ROP 中也可通过 <code>ret</code> 衔接</td>
+<td><code>syscall</code> 指令</td>
+</tr>
+</tbody></table>
+<p><strong>第四参数不同，是容易混淆的地方。</strong></p>
+<p>另外，库函数名不一定与底层系统调用一一对应。检查沙箱时，应关注最终执行的系统调用，而不只看源代码中的函数名。</p>
+<h4 id="3-文件读取的基本路线"><a href="#3-文件读取的基本路线" class="headerlink" title="3. 文件读取的基本路线"></a>3. 文件读取的基本路线</h4><p>文件读取常概括为：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">打开 → 读取 → 输出</span><br></pre></td></tr></table></figure>
+
+<p>即常说的 <strong>ORW</strong>。</p>
+<figure class="highlight c"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br></pre></td><td class="code"><pre><span class="line">fd = open(path, O_RDONLY);</span><br><span class="line">n = read(fd, buf, capacity);</span><br><span class="line"></span><br><span class="line"><span class="keyword">if</span> (n &gt; <span class="number">0</span>) &#123;</span><br><span class="line">    write(<span class="number">1</span>, buf, n);</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+
+<p>这只是流程示意，实际程序还应处理打开失败、短读、短写等情况。</p>
+<table>
+<thead>
+<tr>
+<th>步骤</th>
+<th>输入条件</th>
+<th>结果</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>打开</td>
+<td>有效路径、打开标志、访问权限</td>
+<td>文件描述符或错误</td>
+</tr>
+<tr>
+<td>读取</td>
+<td>有效描述符、可写缓冲区、容量</td>
+<td>实际读取长度或错误</td>
+</tr>
+<tr>
+<td>输出</td>
+<td>输出描述符、有效内容、长度</td>
+<td>实际输出长度或错误</td>
+</tr>
+</tbody></table>
+<h4 id="4-返回值必须传给下一步"><a href="#4-返回值必须传给下一步" class="headerlink" title="4. 返回值必须传给下一步"></a>4. 返回值必须传给下一步</h4><p><strong>文件描述符</strong>是进程引用已打开文件等资源的整数编号。</p>
+<p>打开成功后，返回值通常位于 <code>rax</code>。下一步读取需要把它作为第一个参数：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line">打开返回的 rax</span><br><span class="line">        ↓</span><br><span class="line">传递到读取使用的 rdi</span><br></pre></td></tr></table></figure>
+
+<p>不能未经确认就把新文件描述符写死成 3。进程可能已经打开了其他文件或管道。</p>
+<p>同理：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line">请求读取 100 字节</span><br><span class="line">        ≠</span><br><span class="line">实际一定读取 100 字节</span><br></pre></td></tr></table></figure>
+
+<p><code>read</code> 返回的才是实际读取数量；失败时的负返回值，也不能直接当作无符号输出长度使用。</p>
+<h4 id="5-指针、内存权限与数据流"><a href="#5-指针、内存权限与数据流" class="headerlink" title="5. 指针、内存权限与数据流"></a>5. 指针、内存权限与数据流</h4><p>文件读取链不仅需要函数地址，还需要有效内存：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line">路径地址 → 指向以空字节结束的路径字符串</span><br><span class="line">缓冲区地址 → 指向足够大的可写区域</span><br><span class="line">输出地址 → 指向已经读入的内容</span><br></pre></td></tr></table></figure>
+
+<p>要分清：</p>
+<ul>
+<li>路径内容与路径地址。</li>
+<li>缓冲区地址与缓冲区内容。</li>
+<li>最大读取长度与实际读取长度。</li>
+<li>系统调用被允许与文件访问一定成功。</li>
+</ul>
+<p>即使沙箱允许打开文件，仍可能受到文件权限、路径、命名空间等条件限制。</p>
+<h4 id="6-文件读取链核对清单"><a href="#6-文件读取链核对清单" class="headerlink" title="6. 文件读取链核对清单"></a>6. 文件读取链核对清单</h4><ol>
+<li>沙箱允许哪些系统调用，是否限制参数？</li>
+<li>实际调用的是哪一种打开接口？</li>
+<li>路径位于哪里，是否正确结束？</li>
+<li>缓冲区是否可写、容量是否足够？</li>
+<li>文件描述符如何从前一步传给后一步？</li>
+<li>是否正确处理返回长度和错误？</li>
+<li>是否对文件描述符、寄存器残留值作了未经验证的假设？</li>
+</ol>
+<hr>
+<h3 id="四、堆管理与基础-UAF"><a href="#四、堆管理与基础-UAF" class="headerlink" title="四、堆管理与基础 UAF"></a>四、堆管理与基础 UAF</h3><h4 id="1-为什么申请大小不等于实际占用大小"><a href="#1-为什么申请大小不等于实际占用大小" class="headerlink" title="1. 为什么申请大小不等于实际占用大小"></a>1. 为什么申请大小不等于实际占用大小</h4><figure class="highlight c"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">p = <span class="built_in">malloc</span>(<span class="number">25</span>);</span><br></pre></td></tr></table></figure>
+
+<p>这里的 25 是用户请求大小，不等于分配器管理的整块大小。</p>
+<p><strong>chunk</strong> 是分配器管理的内存块。实际大小还涉及：</p>
+<ul>
+<li>管理字段。</li>
+<li>对齐。</li>
+<li>最小块大小。</li>
+<li>分配器采用的大小类别。</li>
+</ul>
+<p>因此，要区分：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line">用户请求大小</span><br><span class="line">分配器管理的 chunk 大小</span><br><span class="line">用户可以合法使用的区域</span><br></pre></td></tr></table></figure>
+
+<p>不能因为底层块比请求大，就直接假定多出来的部分都可以随意访问。</p>
+<h4 id="2-已经验证的-chunk-大小"><a href="#2-已经验证的-chunk-大小" class="headerlink" title="2. 已经验证的 chunk 大小"></a>2. 已经验证的 chunk 大小</h4><p>在当前学习使用的 64 位 glibc 普通分配环境中：</p>
+<table>
+<thead>
+<tr>
+<th>请求大小</th>
+<th align="right">chunk 大小</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>25 字节</td>
+<td align="right"><code>0x30</code>，即 48 字节</td>
+</tr>
+<tr>
+<td>32 字节</td>
+<td align="right"><code>0x30</code>，即 48 字节</td>
+</tr>
+<tr>
+<td>40 字节</td>
+<td align="right"><code>0x30</code>，即 48 字节</td>
+</tr>
+</tbody></table>
+<p>这些结果说明：</p>
+<blockquote>
+<p>不同请求大小，经过对齐和大小转换后，可能落入同一个 chunk 大小类别。</p>
+</blockquote>
+<p>关于“为什么请求 40 字节仍对应 48 字节”，还需要结合 chunk 布局和相邻块字段解释，<strong>这部分是下一步学习内容，不提前算作已掌握</strong>。</p>
+<h4 id="3-free-的含义"><a href="#3-free-的含义" class="headerlink" title="3. free 的含义"></a>3. <code>free</code> 的含义</h4><figure class="highlight c"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line"><span class="built_in">free</span>(p);</span><br></pre></td></tr></table></figure>
+
+<p>表示将对应分配交还给分配器，不表示：</p>
+<ul>
+<li><code>p</code> 自动变成 <code>NULL</code>。</li>
+<li>内容全部清零。</li>
+<li>地址从此不再使用。</li>
+<li>程序仍能通过旧指针合法访问该对象。</li>
+</ul>
+<p>释放后，原来的地址值可能仍保存在变量里，但原对象已经失效。</p>
+<p>分配器还可能把管理信息写入释放区域，所以内容也不保证保持原样。</p>
+<h4 id="4-tcache-的进入与取出"><a href="#4-tcache-的进入与取出" class="headerlink" title="4. tcache 的进入与取出"></a>4. tcache 的进入与取出</h4><p><strong>tcache</strong> 是 glibc 的线程本地缓存，用于加速部分大小类别的内存分配和释放。</p>
+<p>已观察的基本过程：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br></pre></td><td class="code"><pre><span class="line">申请内存</span><br><span class="line">    ↓</span><br><span class="line">释放</span><br><span class="line">    ↓</span><br><span class="line">进入对应 tcache 类别</span><br><span class="line">    ↓</span><br><span class="line">后续合适的申请取出该块</span><br></pre></td></tr></table></figure>
+
+<p>是否进入 tcache，还受 glibc 版本、块大小、缓存容量和配置等因素影响。</p>
+<p>不能理解成：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">所有 free 都进入 tcache</span><br><span class="line">所有 malloc 都从 tcache 取出</span><br></pre></td></tr></table></figure>
+
+<h4 id="5-同址复用：地址相同，不代表对象相同"><a href="#5-同址复用：地址相同，不代表对象相同" class="headerlink" title="5. 同址复用：地址相同，不代表对象相同"></a>5. 同址复用：地址相同，不代表对象相同</h4><figure class="highlight c"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line">a = <span class="built_in">malloc</span>(<span class="number">32</span>);</span><br><span class="line"><span class="built_in">free</span>(a);</span><br><span class="line">b = <span class="built_in">malloc</span>(<span class="number">32</span>);</span><br></pre></td></tr></table></figure>
+
+<p>在合适条件下，后一次申请可能复用前一次释放的地址。</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><span class="line">旧地址原本用于对象 A</span><br><span class="line">        ↓</span><br><span class="line">A 被释放</span><br><span class="line">        ↓</span><br><span class="line">同一地址后来用于对象 B</span><br></pre></td></tr></table></figure>
+
+<p>逻辑上 A 与 B 是两个不同生命周期的对象。</p>
+<p><strong>同址复用本身是正常的分配器行为；继续通过 A 的旧指针访问，才是问题。</strong></p>
+<h4 id="6-UAF：释放后继续使用"><a href="#6-UAF：释放后继续使用" class="headerlink" title="6. UAF：释放后继续使用"></a>6. UAF：释放后继续使用</h4><p><strong>UAF，即释放后使用</strong>，指对象已经释放，但程序仍通过旧引用访问它。</p>
+<p>典型过程：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br></pre></td><td class="code"><pre><span class="line">创建 A</span><br><span class="line">    ↓</span><br><span class="line">保留指向 A 的指针</span><br><span class="line">    ↓</span><br><span class="line">释放 A</span><br><span class="line">    ↓</span><br><span class="line">未清除或正确限制旧引用</span><br><span class="line">    ↓</span><br><span class="line">通过旧引用继续读写</span><br></pre></td></tr></table></figure>
+
+<h5 id="悬空指针与空指针"><a href="#悬空指针与空指针" class="headerlink" title="悬空指针与空指针"></a>悬空指针与空指针</h5><table>
+<thead>
+<tr>
+<th>类型</th>
+<th>含义</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>悬空指针</td>
+<td>保存着地址，但对应对象已失效</td>
+</tr>
+<tr>
+<td>空指针</td>
+<td>值为 <code>NULL</code>，不指向有效对象</td>
+</tr>
+</tbody></table>
+<p>执行：</p>
+<figure class="highlight c"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line"><span class="built_in">free</span>(a);</span><br><span class="line">a = <span class="literal">NULL</span>;</span><br></pre></td></tr></table></figure>
+
+<p>可以减少通过变量 <code>a</code> 继续误用旧地址的风险，但不会自动修复其他别名：</p>
+<figure class="highlight c"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><span class="line"><span class="type">char</span> *alias = a;</span><br><span class="line"><span class="built_in">free</span>(a);</span><br><span class="line">a = <span class="literal">NULL</span>;</span><br><span class="line"></span><br><span class="line"><span class="comment">/* alias 仍然是悬空指针 */</span></span><br></pre></td></tr></table></figure>
+
+<h4 id="7-已经验证的-UAF-写实验"><a href="#7-已经验证的-UAF-写实验" class="headerlink" title="7. 已经验证的 UAF 写实验"></a>7. 已经验证的 UAF 写实验</h4><p>实验过程：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br></pre></td><td class="code"><pre><span class="line">申请对象 A</span><br><span class="line">    ↓</span><br><span class="line">释放 A，保留旧指针</span><br><span class="line">    ↓</span><br><span class="line">申请对象 B</span><br><span class="line">    ↓</span><br><span class="line">B 复用 A 原来的地址</span><br><span class="line">    ↓</span><br><span class="line">通过 A 的旧指针写入 X</span><br><span class="line">    ↓</span><br><span class="line">B 的内容被改成 X</span><br></pre></td></tr></table></figure>
+
+<p>这个现象验证了：</p>
+<blockquote>
+<p>旧指针指向的地址已经属于新对象，通过旧指针写入，会修改新对象实际使用的内存。</p>
+</blockquote>
+<p>这不是“A 重新有效了”，而是<strong>旧引用错误地访问了新对象的存储区域</strong>。</p>
+<h4 id="8-区分漏洞与利用能力"><a href="#8-区分漏洞与利用能力" class="headerlink" title="8. 区分漏洞与利用能力"></a>8. 区分漏洞与利用能力</h4><table>
+<thead>
+<tr>
+<th>能力或问题</th>
+<th>含义</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>UAF 读</td>
+<td>通过旧指针读取已释放区域</td>
+</tr>
+<tr>
+<td>UAF 写</td>
+<td>通过旧指针修改已释放区域</td>
+</tr>
+<tr>
+<td>信息泄露</td>
+<td>读出的有价值信息能够被观察或输出</td>
+</tr>
+<tr>
+<td>任意地址写</td>
+<td>可以控制写入目标地址，不能仅凭一次 UAF 写就认定具备</td>
+</tr>
+<tr>
+<td>越界</td>
+<td>访问超出对象边界</td>
+</tr>
+<tr>
+<td>重复释放</td>
+<td>对已经释放的分配再次进行不合法释放</td>
+</tr>
+</tbody></table>
+<p>分析时还要继续问：</p>
+<ul>
+<li>能读写多少字节？</li>
+<li>能控制哪些偏移？</li>
+<li>数据能否输出？</li>
+<li>能否稳定让目标对象复用该块？</li>
+<li>新对象有哪些重要字段？</li>
+</ul>
+<p><strong>发现 UAF，只是确定了漏洞类型；还需要继续确定它提供的具体能力。</strong></p>
+<h2 id="做了什么题："><a href="#做了什么题：" class="headerlink" title="做了什么题："></a>做了什么题：</h2><blockquote>
+<p>以下按本次对话中确认的学习与实验整理。没有记录的题名不补写，也不把“已经学过”直接等同于“完整利用已独立跑通”。</p>
+</blockquote>
+<table>
+<thead>
+<tr>
+<th>知识块</th>
+<th>题目／练习</th>
+<th>训练点</th>
+<th>状态</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>ret2csu</td>
+<td>CSU 相关学习，具体题名未记录</td>
+<td>多寄存器装载、间接调用、循环退出与栈清理</td>
+<td>已学习；独立完成情况未记录</td>
+</tr>
+<tr>
+<td>多寄存调用链</td>
+<td>多次函数调用衔接练习</td>
+<td>前一函数返回后进入下一段参数 gadget，检查栈对齐</td>
+<td>已实操；完整独立重写情况未记录</td>
+</tr>
+<tr>
+<td>参数验证</td>
+<td>修改参数槽的对照练习</td>
+<td>将 <code>0x1234</code> 改为 <code>0x2222</code>，观察目标函数收到的参数变化</td>
+<td>已实操</td>
+</tr>
+<tr>
+<td>整数漏洞</td>
+<td>整数漏洞相关学习，具体题名未记录</td>
+<td>类型、转换、运算与长度使用之间的关系</td>
+<td>已学习；具体实操状态未记录</td>
+</tr>
+<tr>
+<td>沙箱与文件读取</td>
+<td>沙箱规则及文件读取相关学习，具体题名未记录</td>
+<td>根据限制组织打开、读取与输出的数据流</td>
+<td>已学习；完整链独立跑通情况未记录</td>
+</tr>
+<tr>
+<td>堆管理</td>
+<td>分配、释放与再次申请观察实验</td>
+<td>tcache 进入与取出、同址复用</td>
+<td>已实操</td>
+</tr>
+<tr>
+<td>基础 UAF</td>
+<td>旧指针修改新对象实验</td>
+<td>A 释放后地址被 B 复用，通过旧指针将 B 改为 X</td>
+<td>已实操</td>
+</tr>
+<tr>
+<td>chunk 大小</td>
+<td>请求大小与实际块大小练习</td>
+<td>25、32、40 字节请求均对应 <code>0x30</code> chunk</td>
+<td>已验证</td>
+</tr>
+<tr>
+<td>chunk 布局</td>
+<td><code>prev_size</code> 复用与有效开销解释</td>
+<td>理解相邻块布局及大小计算依据</td>
+<td>待继续</td>
+</tr>
+</tbody></table>
+<h2 id="固定实操流程："><a href="#固定实操流程：" class="headerlink" title="固定实操流程："></a>固定实操流程：</h2><ol>
+<li><strong>确认环境</strong>：题目来源、架构、附件、加载器、libc 版本及运行方式。</li>
+<li><strong>检查保护与交互</strong>：保护机制、输入输出流程、是否存在沙箱。</li>
+<li><strong>定位漏洞条件</strong>：输入点、长度、整数类型、对象生命周期及触发条件。</li>
+<li><strong>画出相关布局</strong>：栈槽、参数位置、对象关系、chunk 地址与可控区域。</li>
+<li><strong>验证可控范围</strong>：栈题使用 cyclic 等方法验证偏移；堆题重点观察分配、释放、复用与读写范围。</li>
+<li><strong>列清利用条件</strong>：目标地址、参数、返回值、内存权限、输入预算及允许的系统调用。</li>
+<li><strong>构造最小验证并设置断点</strong>：先证明一个关键环节，再扩展完整链。</li>
+<li><strong>稳定复现后再比较远程</strong>：核对环境差异，不把一次成功当作稳定完成。</li>
+<li><strong>记录并从空白重写</strong>：保留关键现象、失败原因与修正过程，之后检验是否能独立重建。</li>
+</ol>
+</article><div class="post-copyright"><div class="post-copyright__author"><span class="post-copyright-meta"><i class="fas fa-circle-user fa-fw"></i>文章作者: </span><span class="post-copyright-info"><a href="https://lambda.monster">Lambda</a></span></div><div class="post-copyright__type"><span class="post-copyright-meta"><i class="fas fa-square-arrow-up-right fa-fw"></i>文章链接: </span><span class="post-copyright-info"><a href="https://lambda.monster/2026/11/29/%E5%91%A8%E6%8A%A5week6/">https://lambda.monster/2026/11/29/%E5%91%A8%E6%8A%A5week6/</a></span></div><div class="post-copyright__notice"><span class="post-copyright-meta"><i class="fas fa-circle-exclamation fa-fw"></i>版权声明: </span><span class="post-copyright-info">本博客所有文章除特别声明外，均采用 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" target="_blank">CC BY-NC-SA 4.0</a> 许可协议。转载请注明来源 <a href="https://lambda.monster" target="_blank">Blog！！！</a>！</span></div></div><div class="tag_share"><div class="post-meta__tag-list"><a class="post-meta__tags" href="/tags/Pwn/">Pwn</a><a class="post-meta__tags" href="/tags/%E5%91%A8%E6%8A%A5/">周报</a><a class="post-meta__tags" href="/tags/ROP/">ROP</a><a class="post-meta__tags" href="/tags/ret2csu/">ret2csu</a><a class="post-meta__tags" href="/tags/%E6%95%B4%E6%95%B0%E6%BC%8F%E6%B4%9E/">整数漏洞</a><a class="post-meta__tags" href="/tags/%E6%B2%99%E7%AE%B1/">沙箱</a><a class="post-meta__tags" href="/tags/%E5%A0%86/">堆</a><a class="post-meta__tags" href="/tags/UAF/">UAF</a></div><div class="post-share"><div class="social-share" data-image="/img/avatar.jpg" data-sites="facebook,x,wechat,weibo,qq"></div><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/butterfly-extsrc@1.1.6/sharejs/dist/css/share.min.css" media="print" onload="this.media='all'"><script src="https://cdn.jsdelivr.net/npm/butterfly-extsrc@1.1.6/sharejs/dist/js/social-share.min.js" defer></script></div></div></div><div class="aside-content" id="aside-content"><div class="card-widget card-info text-center"><div class="avatar-img"><img src="/img/avatar.jpg" onerror="this.onerror=null;this.src='/img/friend_404.gif'" alt="avatar"/></div><div class="author-info-name">Lambda</div><div class="author-info-description"></div><div class="site-data"><a href="/archives/"><div class="headline">文章</div><div class="length-num">16</div></a><a href="/tags/"><div class="headline">标签</div><div class="length-num">13</div></a><a href="/categories/"><div class="headline">分类</div><div class="length-num">0</div></a></div></div><div class="card-widget card-announcement"><div class="item-headline"><i class="fas fa-bullhorn fa-shake"></i><span>公告</span></div><div class="announcement_content">你要康康我的笔记嘛(^q^)!!!<br> 那可以先康康这个吗→<a target="_blank" rel="noopener" href="http://localhost:4000/2026/10/25/README/">README</a></div></div><div class="sticky_layout"><div class="card-widget" id="card-toc"><div class="item-headline"><i class="fas fa-stream"></i><span>目录</span><span class="toc-percentage"></span></div><div class="toc-content"><ol class="toc"><li class="toc-item toc-level-1"><a class="toc-link" href="#%E5%91%A8%E6%8A%A5%EF%BC%9Aret2csu-%E4%B8%8E%E8%B0%83%E7%94%A8%E9%93%BE-%C2%B7-%E6%95%B4%E6%95%B0%E6%BC%8F%E6%B4%9E-%C2%B7-%E6%B2%99%E7%AE%B1%E4%B8%8E%E5%9F%BA%E7%A1%80%E5%A0%86"><span class="toc-number">1.</span> <span class="toc-text">周报：ret2csu 与调用链 · 整数漏洞 · 沙箱与基础堆</span></a><ol class="toc-child"><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%AD%A6%E4%BA%86%E4%BB%80%E4%B9%88%EF%BC%9A"><span class="toc-number">1.1.</span> <span class="toc-text">学了什么：</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E4%B8%80%E3%80%81ret2csu-%E4%B8%8E%E5%A4%9A%E5%AF%84%E5%AD%98%E8%B0%83%E7%94%A8%E9%93%BE"><span class="toc-number">1.1.1.</span> <span class="toc-text">一、ret2csu 与多寄存调用链</span></a><ol class="toc-child"><li class="toc-item toc-level-4"><a class="toc-link" href="#1-%E4%B8%BA%E4%BB%80%E4%B9%88%E9%9C%80%E8%A6%81%E5%AE%83%EF%BC%9A%E6%8E%A7%E5%88%B6%E8%BF%94%E5%9B%9E%E5%9C%B0%E5%9D%80%E4%B9%8B%E5%90%8E%EF%BC%8C%E8%BF%98%E8%A6%81%E5%87%86%E5%A4%87%E5%8F%82%E6%95%B0"><span class="toc-number">1.1.1.1.</span> <span class="toc-text">1. 为什么需要它：控制返回地址之后，还要准备参数</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#2-CSU-%E4%B8%A4%E6%AE%B5-gadget-%E5%A6%82%E4%BD%95%E9%85%8D%E5%90%88"><span class="toc-number">1.1.1.2.</span> <span class="toc-text">2. CSU 两段 gadget 如何配合</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#3-%E9%97%B4%E6%8E%A5%E8%B0%83%E7%94%A8%EF%BC%9A%E5%9C%B0%E5%9D%80%E4%B8%8E%E5%9C%B0%E5%9D%80%E4%B8%AD%E7%9A%84%E5%86%85%E5%AE%B9%E8%A6%81%E5%88%86%E6%B8%85"><span class="toc-number">1.1.1.3.</span> <span class="toc-text">3. 间接调用：地址与地址中的内容要分清</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#4-%E8%B0%83%E7%94%A8%E7%BB%93%E6%9D%9F%E5%90%8E%EF%BC%8C%E8%BF%98%E8%A6%81%E5%A4%84%E7%90%86%E5%BE%AA%E7%8E%AF%E5%92%8C%E6%A0%88%E6%B8%85%E7%90%86"><span class="toc-number">1.1.1.4.</span> <span class="toc-text">4. 调用结束后，还要处理循环和栈清理</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#5-%E7%AC%AC%E4%B8%80%E5%8F%82%E6%95%B0%E7%9A%84-32-%E4%BD%8D%E9%99%90%E5%88%B6"><span class="toc-number">1.1.1.5.</span> <span class="toc-text">5. 第一参数的 32 位限制</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#6-%E5%A4%9A%E6%AC%A1%E5%87%BD%E6%95%B0%E8%B0%83%E7%94%A8%E5%A6%82%E4%BD%95%E4%B8%B2%E8%B5%B7%E6%9D%A5"><span class="toc-number">1.1.1.6.</span> <span class="toc-text">6. 多次函数调用如何串起来</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#7-%E6%A0%88%E5%AF%B9%E9%BD%90%E4%B8%8E%E4%BC%A0%E5%8F%82%E9%AA%8C%E8%AF%81"><span class="toc-number">1.1.1.7.</span> <span class="toc-text">7. 栈对齐与传参验证</span></a></li></ol></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E4%BA%8C%E3%80%81%E6%95%B4%E6%95%B0%E6%BC%8F%E6%B4%9E"><span class="toc-number">1.1.2.</span> <span class="toc-text">二、整数漏洞</span></a><ol class="toc-child"><li class="toc-item toc-level-4"><a class="toc-link" href="#1-%E5%8E%9F%E7%90%86%EF%BC%9A%E7%A8%8B%E5%BA%8F%E4%BD%BF%E7%94%A8%E7%9A%84%E4%B8%8D%E6%98%AF%E6%97%A0%E9%99%90%E7%B2%BE%E5%BA%A6%E6%95%B4%E6%95%B0"><span class="toc-number">1.1.2.1.</span> <span class="toc-text">1. 原理：程序使用的不是无限精度整数</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#2-%E6%97%A0%E7%AC%A6%E5%8F%B7%E6%95%B4%E6%95%B0%E5%9B%9E%E7%BB%95"><span class="toc-number">1.1.2.2.</span> <span class="toc-text">2. 无符号整数回绕</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#3-%E6%9C%89%E7%AC%A6%E5%8F%B7%E4%B8%8E%E6%97%A0%E7%AC%A6%E5%8F%B7%E8%BD%AC%E6%8D%A2"><span class="toc-number">1.1.2.3.</span> <span class="toc-text">3. 有符号与无符号转换</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#4-%E6%88%AA%E6%96%AD%EF%BC%9A%E6%A3%80%E6%9F%A5%E5%80%BC%E4%B8%8E%E4%BD%BF%E7%94%A8%E5%80%BC%E4%B8%8D%E4%B8%80%E8%87%B4"><span class="toc-number">1.1.2.4.</span> <span class="toc-text">4. 截断：检查值与使用值不一致</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#5-%E5%A4%A7%E5%B0%8F%E8%AE%A1%E7%AE%97%E6%BA%A2%E5%87%BA"><span class="toc-number">1.1.2.5.</span> <span class="toc-text">5. 大小计算溢出</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#6-%E6%95%B4%E6%95%B0%E6%BC%8F%E6%B4%9E%E6%A0%B8%E5%AF%B9%E9%A1%BA%E5%BA%8F"><span class="toc-number">1.1.2.6.</span> <span class="toc-text">6. 整数漏洞核对顺序</span></a></li></ol></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E4%B8%89%E3%80%81%E6%B2%99%E7%AE%B1%E8%A7%84%E5%88%99%E4%B8%8E%E6%96%87%E4%BB%B6%E8%AF%BB%E5%8F%96"><span class="toc-number">1.1.3.</span> <span class="toc-text">三、沙箱规则与文件读取</span></a><ol class="toc-child"><li class="toc-item toc-level-4"><a class="toc-link" href="#1-%E4%B8%BA%E4%BB%80%E4%B9%88%E6%8E%A7%E5%88%B6%E6%89%A7%E8%A1%8C%E6%B5%81%E5%90%8E%E8%BF%98%E8%A6%81%E7%9C%8B%E6%B2%99%E7%AE%B1"><span class="toc-number">1.1.3.1.</span> <span class="toc-text">1. 为什么控制执行流后还要看沙箱</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#2-%E5%87%BD%E6%95%B0%E8%B0%83%E7%94%A8%E4%B8%8E%E7%B3%BB%E7%BB%9F%E8%B0%83%E7%94%A8%E7%9A%84%E5%8C%BA%E5%88%AB"><span class="toc-number">1.1.3.2.</span> <span class="toc-text">2. 函数调用与系统调用的区别</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#3-%E6%96%87%E4%BB%B6%E8%AF%BB%E5%8F%96%E7%9A%84%E5%9F%BA%E6%9C%AC%E8%B7%AF%E7%BA%BF"><span class="toc-number">1.1.3.3.</span> <span class="toc-text">3. 文件读取的基本路线</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#4-%E8%BF%94%E5%9B%9E%E5%80%BC%E5%BF%85%E9%A1%BB%E4%BC%A0%E7%BB%99%E4%B8%8B%E4%B8%80%E6%AD%A5"><span class="toc-number">1.1.3.4.</span> <span class="toc-text">4. 返回值必须传给下一步</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#5-%E6%8C%87%E9%92%88%E3%80%81%E5%86%85%E5%AD%98%E6%9D%83%E9%99%90%E4%B8%8E%E6%95%B0%E6%8D%AE%E6%B5%81"><span class="toc-number">1.1.3.5.</span> <span class="toc-text">5. 指针、内存权限与数据流</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#6-%E6%96%87%E4%BB%B6%E8%AF%BB%E5%8F%96%E9%93%BE%E6%A0%B8%E5%AF%B9%E6%B8%85%E5%8D%95"><span class="toc-number">1.1.3.6.</span> <span class="toc-text">6. 文件读取链核对清单</span></a></li></ol></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%9B%9B%E3%80%81%E5%A0%86%E7%AE%A1%E7%90%86%E4%B8%8E%E5%9F%BA%E7%A1%80-UAF"><span class="toc-number">1.1.4.</span> <span class="toc-text">四、堆管理与基础 UAF</span></a><ol class="toc-child"><li class="toc-item toc-level-4"><a class="toc-link" href="#1-%E4%B8%BA%E4%BB%80%E4%B9%88%E7%94%B3%E8%AF%B7%E5%A4%A7%E5%B0%8F%E4%B8%8D%E7%AD%89%E4%BA%8E%E5%AE%9E%E9%99%85%E5%8D%A0%E7%94%A8%E5%A4%A7%E5%B0%8F"><span class="toc-number">1.1.4.1.</span> <span class="toc-text">1. 为什么申请大小不等于实际占用大小</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#2-%E5%B7%B2%E7%BB%8F%E9%AA%8C%E8%AF%81%E7%9A%84-chunk-%E5%A4%A7%E5%B0%8F"><span class="toc-number">1.1.4.2.</span> <span class="toc-text">2. 已经验证的 chunk 大小</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#3-free-%E7%9A%84%E5%90%AB%E4%B9%89"><span class="toc-number">1.1.4.3.</span> <span class="toc-text">3. free 的含义</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#4-tcache-%E7%9A%84%E8%BF%9B%E5%85%A5%E4%B8%8E%E5%8F%96%E5%87%BA"><span class="toc-number">1.1.4.4.</span> <span class="toc-text">4. tcache 的进入与取出</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#5-%E5%90%8C%E5%9D%80%E5%A4%8D%E7%94%A8%EF%BC%9A%E5%9C%B0%E5%9D%80%E7%9B%B8%E5%90%8C%EF%BC%8C%E4%B8%8D%E4%BB%A3%E8%A1%A8%E5%AF%B9%E8%B1%A1%E7%9B%B8%E5%90%8C"><span class="toc-number">1.1.4.5.</span> <span class="toc-text">5. 同址复用：地址相同，不代表对象相同</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#6-UAF%EF%BC%9A%E9%87%8A%E6%94%BE%E5%90%8E%E7%BB%A7%E7%BB%AD%E4%BD%BF%E7%94%A8"><span class="toc-number">1.1.4.6.</span> <span class="toc-text">6. UAF：释放后继续使用</span></a><ol class="toc-child"><li class="toc-item toc-level-5"><a class="toc-link" href="#%E6%82%AC%E7%A9%BA%E6%8C%87%E9%92%88%E4%B8%8E%E7%A9%BA%E6%8C%87%E9%92%88"><span class="toc-number">1.1.4.6.1.</span> <span class="toc-text">悬空指针与空指针</span></a></li></ol></li><li class="toc-item toc-level-4"><a class="toc-link" href="#7-%E5%B7%B2%E7%BB%8F%E9%AA%8C%E8%AF%81%E7%9A%84-UAF-%E5%86%99%E5%AE%9E%E9%AA%8C"><span class="toc-number">1.1.4.7.</span> <span class="toc-text">7. 已经验证的 UAF 写实验</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#8-%E5%8C%BA%E5%88%86%E6%BC%8F%E6%B4%9E%E4%B8%8E%E5%88%A9%E7%94%A8%E8%83%BD%E5%8A%9B"><span class="toc-number">1.1.4.8.</span> <span class="toc-text">8. 区分漏洞与利用能力</span></a></li></ol></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%81%9A%E4%BA%86%E4%BB%80%E4%B9%88%E9%A2%98%EF%BC%9A"><span class="toc-number">1.2.</span> <span class="toc-text">做了什么题：</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%9B%BA%E5%AE%9A%E5%AE%9E%E6%93%8D%E6%B5%81%E7%A8%8B%EF%BC%9A"><span class="toc-number">1.3.</span> <span class="toc-text">固定实操流程：</span></a></li></ol></li></ol></div></div><div class="card-widget card-recent-post"><div class="item-headline"><i class="fas fa-history"></i><span>最新文章</span></div><div class="aside-list"><div class="aside-list-item no-cover"><div class="content"><a class="title" href="/2026/11/29/%E5%91%A8%E6%8A%A5week6/" title="周报week6">周报week6</a><time datetime="2026-11-29T10:26:29.142Z" title="发表于 2026-11-29 18:26:29">2026-11-29</time></div></div><div class="aside-list-item no-cover"><div class="content"><a class="title" href="/2026/11/22/%E5%91%A8%E6%8A%A5week5/" title="周报week5">周报week5</a><time datetime="2026-11-22T07:09:05.128Z" title="发表于 2026-11-22 15:09:05">2026-11-22</time></div></div><div class="aside-list-item no-cover"><div class="content"><a class="title" href="/2026/11/15/%E5%91%A8%E6%8A%A5week4/" title="周报week4">周报week4</a><time datetime="2026-11-14T20:05:23.365Z" title="发表于 2026-11-15 04:05:23">2026-11-15</time></div></div><div class="aside-list-item no-cover"><div class="content"><a class="title" href="/2026/11/15/%E6%A0%88%E6%BA%A2%E5%87%BA%E5%9F%BA%E7%A1%80/" title="栈溢出">栈溢出</a><time datetime="2026-11-14T18:46:24.957Z" title="发表于 2026-11-15 02:46:24">2026-11-15</time></div></div><div class="aside-list-item no-cover"><div class="content"><a class="title" href="/2026/11/15/%E5%A3%B3%E4%B8%8E%E8%84%B1%E5%A3%B3%E5%9F%BA%E7%A1%80/" title="壳与脱壳">壳与脱壳</a><time datetime="2026-11-14T18:46:22.822Z" title="发表于 2026-11-15 02:46:22">2026-11-15</time></div></div></div></div></div></div></main><footer id="footer" style="background-color: #222222;"><div class="footer-other"><div class="footer-copyright"><span class="copyright">&copy;&nbsp;2025 - 2026 By Lambda</span></div></div></footer></div><div id="rightside"><div id="rightside-config-hide"><button id="readmode" type="button" title="阅读模式"><i class="fas fa-book-open"></i></button><button id="darkmode" type="button" title="日间和夜间模式切换"><i class="fas fa-adjust"></i></button><button id="hide-aside-btn" type="button" title="单栏和双栏切换"><i class="fas fa-arrows-alt-h"></i></button></div><div id="rightside-config-show"><button id="rightside-config" type="button" title="设置"><i class="fas fa-cog fa-spin"></i></button><button class="close" id="mobile-toc-button" type="button" title="目录"><i class="fas fa-list-ul"></i></button><button id="go-up" type="button" title="回到顶部"><span class="scroll-percent"></span><i class="fas fa-arrow-up"></i></button></div></div><div><script src="/js/utils.js?v=5.7.0"></script><script src="/js/main.js?v=5.7.0"></script><div class="js-pjax"></div><script async data-pjax src="//busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js"></script><div id="local-search"><div class="search-dialog"><nav class="search-nav"><span class="search-dialog-title">搜索</span><i class="fas fa-spinner fa-pulse" id="loading-status" hidden="hidden"></i><button class="search-close-button"><i class="fas fa-times"></i></button></nav><div class="text-center" id="loading-database"><i class="fas fa-spinner fa-pulse"></i><span>  数据加载中</span></div><div class="local-search-input"><input placeholder="请输入文本......" type="text"/></div><div id="local-search-results"></div><div class="ais-Pagination" id="local-search-pagination" style="display:none;"><ul class="ais-Pagination-list"></ul></div><div id="local-search-stats"></div></div><div id="search-mask"></div><script src="/js/search/local-search.js?v=5.7.0"></script></div></div></body></html>
