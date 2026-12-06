@@ -1,0 +1,466 @@
+<!DOCTYPE html><html lang="zh-CN" data-theme="light"><head><meta charset="UTF-8"><meta http-equiv="X-UA-Compatible" content="IE=edge"><meta name="viewport" content="width=device-width, initial-scale=1.0,viewport-fit=cover"><title>周报week7 | Blog！！！</title><meta name="author" content="Lambda"><meta name="copyright" content="Lambda"><meta name="format-detection" content="telephone=no"><meta name="theme-color" content="#ffffff"><meta name="description" content="FORTIFY 的覆盖边界、BROP 的探测前提、SROP 信号帧、动态解析基础，以及堆分配器正常路径与安全检查">
+<meta property="og:type" content="article">
+<meta property="og:title" content="周报week7">
+<meta property="og:url" content="https://lambda.monster/2026/12/06/%E5%91%A8%E6%8A%A5week7/index.html">
+<meta property="og:site_name" content="Blog！！！">
+<meta property="og:description" content="FORTIFY 的覆盖边界、BROP 的探测前提、SROP 信号帧、动态解析基础，以及堆分配器正常路径与安全检查">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:image" content="https://lambda.monster/img/avatar.jpg">
+<meta property="article:published_time" content="2026-12-06T06:06:43.196Z">
+<meta property="article:modified_time" content="2026-12-06T06:13:51.929Z">
+<meta property="article:author" content="Lambda">
+<meta property="article:tag" content="周报">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:image" content="https://lambda.monster/img/avatar.jpg"><script type="application/ld+json">{
+  "@context": "https://schema.org",
+  "@type": "BlogPosting",
+  "headline": "周报week7",
+  "url": "https://lambda.monster/2026/12/06/%E5%91%A8%E6%8A%A5week7/",
+  "image": "https://lambda.monster/img/avatar.jpg",
+  "datePublished": "2026-12-06T06:06:43.196Z",
+  "dateModified": "2026-12-06T06:13:51.929Z",
+  "author": [
+    {
+      "@type": "Person",
+      "name": "Lambda",
+      "url": "https://lambda.monster"
+    }
+  ]
+}</script><link rel="shortcut icon" href="/img/favicon.png"><link rel="canonical" href="https://lambda.monster/2026/12/06/%E5%91%A8%E6%8A%A5week7/index.html"><link rel="preconnect" href="//cdn.jsdelivr.net"/><link rel="preconnect" href="//busuanzi.ibruce.info"/><link rel="stylesheet" href="/css/index.css?v=5.7.0"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@7.3.1/css/all.min.css"><script>
+    (() => {
+      
+    const saveToLocal = {
+      set: (key, value, ttl) => {
+        const data = { value }
+
+        if (ttl != null) {
+          data.expiry = Date.now() + ttl * 86400000
+        }
+
+        localStorage.setItem(key, JSON.stringify(data))
+      },
+      get: key => {
+        const itemStr = localStorage.getItem(key)
+        if (!itemStr) return
+
+        try {
+          const data = JSON.parse(itemStr)
+
+          if (data.expiry && Date.now() > data.expiry) {
+            localStorage.removeItem(key)
+            return
+          }
+
+          return data.value
+        } catch {
+          localStorage.removeItem(key)
+        }
+      }
+    }
+
+    const scriptCache = new Map()
+    const cssCache = new Map()
+    window.btf = {
+      saveToLocal,
+      getScript: (url, attr = {}) => {
+        if (scriptCache.has(url)) {
+          return scriptCache.get(url)
+        }
+
+        const promise = new Promise((resolve, reject) => {
+          const script = document.createElement('script')
+
+          script.src = url
+          script.async = true
+
+          for (const key in attr) {
+            script.setAttribute(key, attr[key])
+          }
+
+          script.onload = resolve
+          script.onerror = reject
+
+          document.head.appendChild(script)
+        })
+
+        scriptCache.set(url, promise)
+
+        return promise
+      },
+      getCSS: (url, id) => {
+        if (cssCache.has(url)) {
+          return cssCache.get(url)
+        }
+
+        const promise = new Promise((resolve, reject) => {
+          const link = document.createElement('link')
+
+          link.rel = 'stylesheet'
+          link.href = url
+
+          if (id) {
+            link.id = id
+          }
+
+          link.onload = resolve
+          link.onerror = reject
+
+          document.head.appendChild(link)
+        })
+
+        cssCache.set(url, promise)
+
+        return promise
+      },
+      addGlobalFn: (key, fn, name = false, parent = window) => {
+        if (!false && key.startsWith('pjax')) return
+        const globalFn = parent.globalFn || {}
+        globalFn[key] = globalFn[key] || {}
+        globalFn[key][name || Object.keys(globalFn[key]).length] = fn
+        parent.globalFn = globalFn
+      }
+    }
+  
+      
+      const metaThemeColor = document.querySelector('meta[name="theme-color"]')
+      const activateDarkMode = () => {
+        document.documentElement.dataset.theme = 'dark'
+        if (metaThemeColor !== null) {
+          metaThemeColor.setAttribute('content', '#0d0d0d')
+        }
+      }
+      const activateLightMode = () => {
+        document.documentElement.dataset.theme = 'light'
+        if (metaThemeColor !== null) {
+          metaThemeColor.setAttribute('content', '#ffffff')
+        }
+      }
+
+      btf.activateDarkMode = activateDarkMode
+      btf.activateLightMode = activateLightMode
+
+      const theme = saveToLocal.get('theme')
+    
+          theme === 'dark' ? activateDarkMode() : theme === 'light' ? activateLightMode() : null
+        
+      
+      const asideStatus = saveToLocal.get('aside-status')
+      if (asideStatus !== undefined) {
+        document.documentElement.classList.toggle('hide-aside', asideStatus === 'hide')
+      }
+    
+      
+    const detectApple = () => {
+      if (/iPad|iPhone|iPod|Macintosh/.test(navigator.userAgent)) {
+        document.documentElement.classList.add('apple')
+      }
+    }
+    detectApple()
+  
+    })()
+  </script><script>const GLOBAL_CONFIG = {
+  root: '/',
+  algolia: undefined,
+  localSearch: {"path":"/search.xml","preload":false,"top_n_per_article":1,"unescape":false,"pagination":{"enable":false,"hitsPerPage":8},"languages":{"hits_empty":"未找到符合您查询的内容：${query}","hits_stats":"共找到 ${hits} 篇文章"}},
+  translate: undefined,
+  highlight: {"plugin":"highlight.js","highlightCopy":true,"highlightLang":true,"highlightHeightLimit":false,"highlightFullpage":false,"highlightMacStyle":false},
+  copy: {
+    success: '复制成功',
+    error: '复制失败',
+    noSupport: '浏览器不支持'
+  },
+  relativeDate: {
+    homepage: false,
+    post: false
+  },
+  runtime: '',
+  dateSuffix: {
+    just: '刚刚',
+    min: '分钟前',
+    hour: '小时前',
+    day: '天前',
+    month: '个月前'
+  },
+  copyright: undefined,
+  lightbox: 'null',
+  Snackbar: undefined,
+  infinitegrid: {
+    js: 'https://cdn.jsdelivr.net/npm/@egjs/infinitegrid@4.13.0/dist/infinitegrid.min.js',
+    buttonText: '加载更多'
+  },
+  isPhotoFigcaption: false,
+  islazyloadPlugin: false,
+  isAnchor: false,
+  percent: {
+    toc: true,
+    rightside: false,
+  },
+  autoDarkmode: false
+}</script><script id="config-diff">var GLOBAL_CONFIG_SITE = {
+  title: '周报week7',
+  isHighlightShrink: false,
+  isToc: true,
+  pageType: 'post'
+}</script><link rel="stylesheet" href="/css/three-columns.css"><link rel="stylesheet" href="/css/post-banner.css"><meta name="generator" content="Hexo 8.1.2"></head><body><div id="sidebar"><div id="menu-mask"></div><div id="sidebar-menus"><div class="avatar-img text-center"><img src="/img/avatar.jpg" onerror="this.onerror=null;this.src='/img/friend_404.gif'" alt="avatar"/></div><div class="site-data text-center"><a href="/archives/"><div class="headline">文章</div><div class="length-num">17</div></a><a href="/tags/"><div class="headline">标签</div><div class="length-num">13</div></a><a href="/categories/"><div class="headline">分类</div><div class="length-num">0</div></a></div><div class="menus_items"><div class="menus_item"><a class="site-page" href="/"><i class="fa-fw fas fa-home"></i><span> 首页</span></a></div><div class="menus_item"><a class="site-page" href="/archives/"><i class="fa-fw fas fa-archive"></i><span> 归档</span></a></div><div class="menus_item"><a class="site-page" href="/categories/"><i class="fa-fw fas fa-folder"></i><span> 分类</span></a></div><div class="menus_item"><a class="site-page" href="/tags/"><i class="fa-fw fas fa-tags"></i><span> 标签</span></a></div></div></div></div><div class="post" id="body-wrap"><header class="post-bg" id="page-header" style="background-image: url(/img/post-banner.gif);"><nav id="nav"><span id="blog-info"><a class="nav-site-title" href="/"><span class="site-name">龟速学习中...</span></a><a class="nav-page-title" href="/"><span class="site-name">周报week7</span><span class="site-name"><i class="fa-solid fa-circle-arrow-left"></i><span>  返回首页</span></span></a></span><div id="menus"><div id="search-button"><span class="site-page social-icon search"><i class="fas fa-search fa-fw"></i><span> 搜索</span></span></div><div class="menus_items"><div class="menus_item"><a class="site-page" href="/"><i class="fa-fw fas fa-home"></i><span> 首页</span></a></div><div class="menus_item"><a class="site-page" href="/archives/"><i class="fa-fw fas fa-archive"></i><span> 归档</span></a></div><div class="menus_item"><a class="site-page" href="/categories/"><i class="fa-fw fas fa-folder"></i><span> 分类</span></a></div><div class="menus_item"><a class="site-page" href="/tags/"><i class="fa-fw fas fa-tags"></i><span> 标签</span></a></div></div><div id="toggle-menu"><span class="site-page"><i class="fas fa-bars fa-fw"></i></span></div></div></nav><div id="post-info"><h1 class="post-title">周报week7</h1><div id="post-meta"><div class="meta-firstline"><span class="post-meta-date"><i class="far fa-calendar-alt fa-fw post-meta-icon"></i><span class="post-meta-label">发表于</span><time class="post-meta-date-created" datetime="2026-12-06T06:06:43.196Z" title="发表于 2026-12-06 14:06:43">2026-12-06</time><span class="post-meta-separator">|</span><i class="fas fa-history fa-fw post-meta-icon"></i><span class="post-meta-label">更新于</span><time class="post-meta-date-updated" datetime="2026-12-06T06:13:51.929Z" title="更新于 2026-12-06 14:13:51">2026-12-06</time></span></div><div class="meta-secondline"><span class="post-meta-separator">|</span><span class="post-meta-pv-cv" id="" data-flag-title=""><i class="far fa-eye fa-fw post-meta-icon"></i><span class="post-meta-label">浏览量:</span><span id="busuanzi_value_page_pv"><i class="fa-solid fa-spinner fa-spin"></i></span></span></div></div></div></header><main class="layout" id="content-inner"><div id="post"><article class="container post-content" id="article-container"><h1 id="周报：FORTIFY、BROP、SROP-·-动态解析-·-堆分配器"><a href="#周报：FORTIFY、BROP、SROP-·-动态解析-·-堆分配器" class="headerlink" title="周报：FORTIFY、BROP、SROP · 动态解析 · 堆分配器"></a>周报：FORTIFY、BROP、SROP · 动态解析 · 堆分配器</h1><blockquote>
+<p>本周期整理两部分内容：<strong>第17节的 FORTIFY、BROP、SROP 与动态解析基础，以及第18节的堆分配器正常机制与部分安全检查</strong>。</p>
+<p>本文以 <strong>Linux、x86-64</strong> 为主要背景。堆机制的主要讲解模型为约定条件下的 <strong>glibc 2.27</strong>，部分动态演示使用 <strong>glibc 2.39</strong>，两者不能混用。</p>
+<p><strong>知识整理不等于全部独立掌握。</strong> 实操状态在文末单独标注。</p>
+</blockquote>
+<h2 id="学了什么："><a href="#学了什么：" class="headerlink" title="学了什么："></a>学了什么：</h2><h3 id="一、FORTIFY：部分检查不等于全局防护"><a href="#一、FORTIFY：部分检查不等于全局防护" class="headerlink" title="一、FORTIFY：部分检查不等于全局防护"></a>一、FORTIFY：部分检查不等于全局防护</h3><h4 id="1-FORTIFY-在做什么"><a href="#1-FORTIFY-在做什么" class="headerlink" title="1. FORTIFY 在做什么"></a>1. FORTIFY 在做什么</h4><p>FORTIFY 是编译器与 glibc 配合提供的一类检查机制。</p>
+<p>对于部分库函数，如果编译器能够获得目标对象的大小等信息，就可能在编译阶段发现问题，或生成带额外检查的调用。</p>
+<p>例如：</p>
+<figure class="highlight c"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line"><span class="built_in">memcpy</span>(dst, src, n);</span><br></pre></td></tr></table></figure>
+
+<p>分析时不能只看见 <code>memcpy</code> 就认为一定安全，还要考虑：</p>
+<ul>
+<li>是否启用了相应编译配置。</li>
+<li>编译器能否推断目标对象大小。</li>
+<li>实际生成的调用是否带检查。</li>
+<li>该操作是否属于覆盖范围。</li>
+</ul>
+<h4 id="2-为什么手写循环不能直接套用相同结论"><a href="#2-为什么手写循环不能直接套用相同结论" class="headerlink" title="2. 为什么手写循环不能直接套用相同结论"></a>2. 为什么手写循环不能直接套用相同结论</h4><figure class="highlight c"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">for</span> (<span class="type">size_t</span> i = <span class="number">0</span>; i &lt; n; i++) &#123;</span><br><span class="line">    dst[i] = src[i];</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+
+<p>这也是内存复制，但不能因为检查版本的 <code>memcpy</code> 能发现某些越界，就断言手写逐字节循环会受到同样的 FORTIFY 检查。</p>
+<p>其他编译检查或运行时检测可能发现问题，但需要分别分析。</p>
+<hr>
+<h3 id="二、BROP：探测能够累积，比“多试几次”更重要"><a href="#二、BROP：探测能够累积，比“多试几次”更重要" class="headerlink" title="二、BROP：探测能够累积，比“多试几次”更重要"></a>二、BROP：探测能够累积，比“多试几次”更重要</h3><h4 id="1-盲探测依赖反馈"><a href="#1-盲探测依赖反馈" class="headerlink" title="1. 盲探测依赖反馈"></a>1. 盲探测依赖反馈</h4><p>BROP 的分析重点，是在缺少完整二进制信息的条件下，通过反复交互及程序反馈逐步推断可用执行片段。</p>
+<p>这要求至少考虑：</p>
+<ul>
+<li>是否能够反复连接和提交输入。</li>
+<li>崩溃、挂起、正常返回等结果能否区分。</li>
+<li>前一次获得的信息，下一次是否仍然有效。</li>
+</ul>
+<h4 id="2-地址状态必须具有可复用性"><a href="#2-地址状态必须具有可复用性" class="headerlink" title="2. 地址状态必须具有可复用性"></a>2. 地址状态必须具有可复用性</h4><p>假设一次探测发现：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">地址 A 具有某种可用行为</span><br></pre></td></tr></table></figure>
+
+<p>下一次继续探测时，如果程序的地址布局已经重新随机化，原先的地址 A 就可能失去意义。</p>
+<p>因此：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line">反复尝试</span><br><span class="line">    ≠</span><br><span class="line">一定能逐步积累有效结果</span><br></pre></td></tr></table></figure>
+
+<p>典型讨论场景是：服务通过 fork 产生子进程，相关地址状态在多次交互之间保持一致，使探测结果能够复用。但实际目标是否满足这一条件，仍需确认。</p>
+<hr>
+<h3 id="三、SROP：恢复寄存器需要触发与帧布局共同成立"><a href="#三、SROP：恢复寄存器需要触发与帧布局共同成立" class="headerlink" title="三、SROP：恢复寄存器需要触发与帧布局共同成立"></a>三、SROP：恢复寄存器需要触发与帧布局共同成立</h3><h4 id="1-普通-ret-与信号返回不是一回事"><a href="#1-普通-ret-与信号返回不是一回事" class="headerlink" title="1. 普通 ret 与信号返回不是一回事"></a>1. 普通 <code>ret</code> 与信号返回不是一回事</h4><p>普通 <code>ret</code> 主要从栈上取出返回地址，转移执行位置。</p>
+<p><code>rt_sigreturn</code> 则用于按照信号帧中的内容恢复执行上下文，包括多项寄存器状态。</p>
+<p>可以概括为：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br></pre></td><td class="code"><pre><span class="line">普通 ret：</span><br><span class="line">    从栈上取返回地址</span><br><span class="line">            ↓</span><br><span class="line">    继续执行</span><br><span class="line"></span><br><span class="line">rt_sigreturn：</span><br><span class="line">    按信号帧解释内存</span><br><span class="line">            ↓</span><br><span class="line">    恢复寄存器及执行状态</span><br></pre></td></tr></table></figure>
+
+<p>SROP 利用的正是后一种恢复机制。</p>
+<h4 id="2-发送信号帧不代表自动恢复寄存器"><a href="#2-发送信号帧不代表自动恢复寄存器" class="headerlink" title="2. 发送信号帧不代表自动恢复寄存器"></a>2. 发送信号帧不代表自动恢复寄存器</h4><p>即使已经使用 pwntools 构造了信号帧，并把它发送到目标程序中，也还需要：</p>
+<ol>
+<li>数据被写入预期位置。</li>
+<li>执行流正确触发 <code>rt_sigreturn</code>。</li>
+<li>触发时的栈位置符合信号帧布局。</li>
+<li>恢复后的地址、寄存器和内存状态有效。</li>
+</ol>
+<p>所以：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line">把帧放进内存</span><br><span class="line">    ≠</span><br><span class="line">内核已经按这个帧恢复寄存器</span><br></pre></td></tr></table></figure>
+
+<h4 id="3-帧错位会改变字段解释"><a href="#3-帧错位会改变字段解释" class="headerlink" title="3. 帧错位会改变字段解释"></a>3. 帧错位会改变字段解释</h4><p>本节使用的 amd64 pwntools 信号帧示例长度为 <strong>248 字节</strong>。这个数值应结合所用架构和工具布局理解，不能推广为所有平台的固定长度。</p>
+<p>如果预期帧位置与实际位置相差 8 字节，内核读取各字段的位置就会发生错位，不能期待仍恢复出原先设置的寄存器。</p>
+<hr>
+<h3 id="四、动态解析：把重定位、符号和字符串连起来"><a href="#四、动态解析：把重定位、符号和字符串连起来" class="headerlink" title="四、动态解析：把重定位、符号和字符串连起来"></a>四、动态解析：把重定位、符号和字符串连起来</h3><h4 id="1-延迟绑定的基本关系"><a href="#1-延迟绑定的基本关系" class="headerlink" title="1. 延迟绑定的基本关系"></a>1. 延迟绑定的基本关系</h4><p>理解 ret2dl-resolve 之前，需要先理解动态解析的数据关系：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br></pre></td><td class="code"><pre><span class="line">重定位项</span><br><span class="line">    ↓ 提供符号索引等信息</span><br><span class="line">符号表项</span><br><span class="line">    ↓ st_name</span><br><span class="line">字符串表中的符号名称</span><br><span class="line">    ↓</span><br><span class="line">动态解析得到目标地址</span><br></pre></td></tr></table></figure>
+
+<p>重定位表、符号表和字符串表用途不同，不能把它们当作同一张地址表。</p>
+<h4 id="2-st-name-是偏移，不是字符串绝对地址"><a href="#2-st-name-是偏移，不是字符串绝对地址" class="headerlink" title="2. st_name 是偏移，不是字符串绝对地址"></a>2. <code>st_name</code> 是偏移，不是字符串绝对地址</h4><p>在这里，<code>st_name</code> 表示符号名称相对于字符串表起点的偏移：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">名称地址 = 字符串表起点 + st_name</span><br></pre></td></tr></table></figure>
+
+<p>因此，当伪造布局中的名称位置变化时，需要重新计算这个相对关系。</p>
+<h4 id="3-符号索引按表项槽位计算"><a href="#3-符号索引按表项槽位计算" class="headerlink" title="3. 符号索引按表项槽位计算"></a>3. 符号索引按表项槽位计算</h4><p>在本节讨论的 ELF64 符号表布局中，一个符号表项占 24 字节。</p>
+<p>相应关系可以写为：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">符号表项地址 = 符号表起点 + 符号索引 × 24</span><br></pre></td></tr></table></figure>
+
+<p>计算时不能简单把某个字节偏移直接当成符号索引，还需要保证候选位置符合表项槽位关系。</p>
+<hr>
+<h3 id="五、堆管理：先理解正常路径，再分析利用"><a href="#五、堆管理：先理解正常路径，再分析利用" class="headerlink" title="五、堆管理：先理解正常路径，再分析利用"></a>五、堆管理：先理解正常路径，再分析利用</h3><h4 id="1-请求大小、chunk-大小和用户区域不同"><a href="#1-请求大小、chunk-大小和用户区域不同" class="headerlink" title="1. 请求大小、chunk 大小和用户区域不同"></a>1. 请求大小、chunk 大小和用户区域不同</h4><figure class="highlight c"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">p = <span class="built_in">malloc</span>(n);</span><br></pre></td></tr></table></figure>
+
+<p>这里的 <code>n</code> 是请求大小，不是整个 chunk 的大小。</p>
+<p>分配器还需要考虑元数据、对齐和最小块大小等条件。因此：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line">请求大小</span><br><span class="line">    ≠</span><br><span class="line">chunk 总大小</span><br></pre></td></tr></table></figure>
+
+<p>普通 arena chunk 的简化布局可以表示为：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><span class="line">chunk 起点</span><br><span class="line">    ├── prev_size</span><br><span class="line">    ├── size 与标志位</span><br><span class="line">    └── 用户区域</span><br></pre></td></tr></table></figure>
+
+<p>程序拿到的用户指针通常也不是 chunk 起点。</p>
+<p>关于下一块 <code>prev_size</code> 所在空间的复用，需要结合普通非 mmap chunk 等条件理解，不能一概按“两字长头部”推断所有可用空间。</p>
+<h4 id="2-P-位描述的是物理前块"><a href="#2-P-位描述的是物理前块" class="headerlink" title="2. P 位描述的是物理前块"></a>2. P 位描述的是物理前块</h4><p><code>PREV_INUSE</code> 关注物理相邻的前一个 chunk，而不是当前节点在某条链表中的前驱。</p>
+<p>必须区分：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line">物理相邻关系</span><br><span class="line">    ≠</span><br><span class="line">空闲链表链接关系</span><br></pre></td></tr></table></figure>
+
+<p>同时，也不能把“程序已经调用 <code>free</code>”直接等同于“该块已经进入普通合并路径”。</p>
+<p>进入 tcache 或 fastbin 的块，可能暂时保留与普通可合并空闲块不同的边界标记状态。</p>
+<h4 id="3-arena、tcache-和-fastbin-的关系"><a href="#3-arena、tcache-和-fastbin-的关系" class="headerlink" title="3. arena、tcache 和 fastbin 的关系"></a>3. arena、tcache 和 fastbin 的关系</h4><ul>
+<li><strong>arena</strong>：组织一组分配器状态。</li>
+<li><strong>tcache</strong>：线程私有的缓存结构。</li>
+<li><strong>fastbin</strong>：arena 中按大小组织的快速空闲链表。</li>
+</ul>
+<p>分析一次释放或申请时，需要综合判断：</p>
+<ul>
+<li>大小是否满足对应路径。</li>
+<li>tcache 是否初始化、是否有容量。</li>
+<li>对应缓存或链表是否有可用块。</li>
+<li>是否触发整理与合并。</li>
+</ul>
+<p><strong>不能仅凭 <code>free(p)</code> 就断言“这个块进入了 unsorted bin”。</strong></p>
+<h4 id="4-fastbin-补充-tcache-时要跟踪顺序"><a href="#4-fastbin-补充-tcache-时要跟踪顺序" class="headerlink" title="4. fastbin 补充 tcache 时要跟踪顺序"></a>4. fastbin 补充 tcache 时要跟踪顺序</h4><p>本节讨论了 fastbin 向 tcache 补充节点的过程。</p>
+<p>当节点被依次取出并按头插方式放入另一条链表时，搬运部分会出现顺序反转。</p>
+<p>分析时应逐步画出：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><span class="line">原链表顺序</span><br><span class="line">    ↓ 逐个取出</span><br><span class="line">每一步插入位置</span><br><span class="line">    ↓</span><br><span class="line">最终链表与后续分配顺序</span><br></pre></td></tr></table></figure>
+
+<p>不能只看搬运前的链表，就直接断言之后的申请顺序。</p>
+<hr>
+<h3 id="六、合并、top-与-unsorted-的正常行为"><a href="#六、合并、top-与-unsorted-的正常行为" class="headerlink" title="六、合并、top 与 unsorted 的正常行为"></a>六、合并、top 与 unsorted 的正常行为</h3><h4 id="1-正常-unlink-是摘链操作"><a href="#1-正常-unlink-是摘链操作" class="headerlink" title="1. 正常 unlink 是摘链操作"></a>1. 正常 <code>unlink</code> 是摘链操作</h4><p>当空闲块参与合并等过程时，分配器可能需要将它从双向链表中移除。</p>
+<p>正常 <code>unlink</code> 会修改相邻节点之间的链接，并涉及完整性检查。</p>
+<p>需要明确区分：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line">理解正常 unlink</span><br><span class="line">    ≠</span><br><span class="line">完成 unlink 利用</span><br></pre></td></tr></table></figure>
+
+<h4 id="2-top-是堆末尾的重要空间来源"><a href="#2-top-是堆末尾的重要空间来源" class="headerlink" title="2. top 是堆末尾的重要空间来源"></a>2. top 是堆末尾的重要空间来源</h4><p>top chunk 可以为后续分配提供空间。切分时不仅要满足当前申请，还要考虑剩余部分是否满足最小要求。</p>
+<p>当释放块与 top 物理相邻且满足条件时，它也可能直接并入 top，而不是成为预期中的普通 bin 节点。</p>
+<p>因此，观察某块释放后的状态时，必须考虑它与 top 的位置关系。</p>
+<h4 id="3-unsorted-是暂存与后续处理路径的一部分"><a href="#3-unsorted-是暂存与后续处理路径的一部分" class="headerlink" title="3. unsorted 是暂存与后续处理路径的一部分"></a>3. unsorted 是暂存与后续处理路径的一部分</h4><p>部分普通空闲块会先进入 unsorted，之后再被使用或归入相应大小的 bin。</p>
+<p>本节通过教学演示观察了：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><span class="line">申请 0x500</span><br><span class="line">申请 0x20 作为隔离块</span><br><span class="line">释放前一个块</span><br><span class="line">再申请 0x600</span><br></pre></td></tr></table></figure>
+
+<p>原空闲节点随后由 unsorted 归入 large bin。</p>
+<p>这说明的是正常归类过程：</p>
+<ul>
+<li>原节点物理地址未因此改变。</li>
+<li>chunk 大小未因此改变。</li>
+<li>链接字段发生了变化。</li>
+</ul>
+<p><strong>这不是 large bin attack。</strong></p>
+<h4 id="4-地址存在与地址泄露不同"><a href="#4-地址存在与地址泄露不同" class="headerlink" title="4. 地址存在与地址泄露不同"></a>4. 地址存在与地址泄露不同</h4><p>调试手段在空闲块字段中读到 libc 地址，只能说明该状态下存在相关地址数据。</p>
+<p>要形成目标程序可用的信息泄露，还需要确认：</p>
+<ol>
+<li>该块实际进入预期路径。</li>
+<li>字段确实指向 libc 相关位置。</li>
+<li>程序具有读取并输出这些数据的途径。</li>
+<li>地址偏移与目标 glibc 版本匹配。</li>
+</ol>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line">调试器或外部工具能够读取</span><br><span class="line">    ≠</span><br><span class="line">目标程序能够泄露给攻击者</span><br></pre></td></tr></table></figure>
+
+<hr>
+<h3 id="七、Safe-Linking-与重复释放检查不是同一机制"><a href="#七、Safe-Linking-与重复释放检查不是同一机制" class="headerlink" title="七、Safe-Linking 与重复释放检查不是同一机制"></a>七、Safe-Linking 与重复释放检查不是同一机制</h3><h4 id="1-Safe-Linking-关注链接存储"><a href="#1-Safe-Linking-关注链接存储" class="headerlink" title="1. Safe-Linking 关注链接存储"></a>1. Safe-Linking 关注链接存储</h4><p>现代 glibc 中，相关单向链表链接不是简单保存裸指针。</p>
+<p>其编码关系涉及链接字段所在地址，可概括为：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">编码后的链接 = 目标指针 XOR（链接字段地址 &gt;&gt; 12）</span><br></pre></td></tr></table></figure>
+
+<p>这里强调的是<strong>存放链接字段的位置</strong>，不能随意换成其他地址。</p>
+<p>该机制不能直接套入本节 glibc 2.27 的原始指针模型。</p>
+<h4 id="2-tcache-标记不等于最终确认"><a href="#2-tcache-标记不等于最终确认" class="headerlink" title="2. tcache 标记不等于最终确认"></a>2. tcache 标记不等于最终确认</h4><p>在 glibc 2.39 的讲解与演示背景下，tcache 中的标记可用于识别可疑重复释放情形，之后还涉及链表遍历确认。</p>
+<p>不能简单理解为：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line">标记相同</span><br><span class="line">    ↓</span><br><span class="line">无条件认定重复释放</span><br></pre></td></tr></table></figure>
+
+<h4 id="3-fasttop-检查范围更局部"><a href="#3-fasttop-检查范围更局部" class="headerlink" title="3. fasttop 检查范围更局部"></a>3. fasttop 检查范围更局部</h4><p>fastbin 的 fasttop 检查关注待释放块是否与当前表头重复，不是完整遍历整个 fastbin。</p>
+<p>因此三者要分开：</p>
+<table>
+<thead>
+<tr>
+<th>机制</th>
+<th>主要关注点</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Safe-Linking</td>
+<td>链接字段的编码存储</td>
+</tr>
+<tr>
+<td>tcache 重复释放确认</td>
+<td>可疑标记及相关链表中的重复情况</td>
+</tr>
+<tr>
+<td>fasttop</td>
+<td>待释放块与当前 fastbin 表头是否重复</td>
+</tr>
+</tbody></table>
+<p><strong>没有触发某一项检查，不代表释放操作整体合法，也不代表利用一定成功。</strong></p>
+<h2 id="做了什么题："><a href="#做了什么题：" class="headerlink" title="做了什么题："></a>做了什么题：</h2><blockquote>
+<p>这里只整理学习记录中确认的学习与实验，不补写未记录的题名，不将“学过”等同于完整利用已独立跑通。教学演示与个人独立实验分别标注。</p>
+</blockquote>
+<table>
+<thead>
+<tr>
+<th>知识块</th>
+<th>题目／练习</th>
+<th>训练点</th>
+<th>状态</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>FORTIFY</td>
+<td>库函数与手写循环的覆盖差异判断</td>
+<td>区分保护机制的适用范围</td>
+<td>已完成</td>
+</tr>
+<tr>
+<td>BROP</td>
+<td>跨次地址随机化对探测的影响</td>
+<td>理解探测结果累积的前提</td>
+<td>已讨论并纠正认识</td>
+</tr>
+<tr>
+<td>SROP</td>
+<td>仅发送信号帧是否恢复寄存器</td>
+<td>区分数据写入与信号返回触发</td>
+<td>已完成</td>
+</tr>
+<tr>
+<td>SROP</td>
+<td>信号帧错位 8 字节的判断</td>
+<td>理解栈位置与字段布局要求</td>
+<td>已完成</td>
+</tr>
+<tr>
+<td>SROP</td>
+<td>输出 <code>SROP OK</code> 的信号返回演示</td>
+<td>观察寄存器恢复及执行结果</td>
+<td>已观察教学演示</td>
+</tr>
+<tr>
+<td>动态解析</td>
+<td>布局整体移动 16 字节后的推导</td>
+<td>计算符号索引与字符串偏移</td>
+<td>已完成</td>
+</tr>
+<tr>
+<td>ret2dl-resolve</td>
+<td>原创示例任务</td>
+<td>保护检查、偏移、关键地址与可写区定位</td>
+<td>已完成</td>
+</tr>
+<tr>
+<td>堆合并</td>
+<td>有隔离块与无隔离块的释放对照</td>
+<td>区分普通空闲路径与并入 top</td>
+<td>已观察教学演示</td>
+</tr>
+<tr>
+<td>unsorted 与 large bin</td>
+<td>释放后发起更大请求的归类观察</td>
+<td>区分链表变化与物理块变化</td>
+<td>已观察教学演示</td>
+</tr>
+<tr>
+<td>链表与检查</td>
+<td>正常 unlink、fastbin 补充 tcache、Safe-Linking、重复释放检查</td>
+<td>区分机制与检查范围</td>
+<td>已观察教学演示</td>
+</tr>
+<tr>
+<td>堆利用</td>
+<td>tcache poisoning、fastbin dup、各类 bin attack 与 House 系列</td>
+<td>分析成立条件与版本限制</td>
+<td>待继续</td>
+</tr>
+</tbody></table>
+<h2 id="固定实操流程："><a href="#固定实操流程：" class="headerlink" title="固定实操流程："></a>固定实操流程：</h2><ol>
+<li><strong>确认环境。</strong> 记录架构、glibc、加载器、编译方式与调试工具；区分 glibc 2.27 的讲解模型和 glibc 2.39 的演示环境，不混用指针编码与检查机制。</li>
+<li><strong>检查保护与交互。</strong> 确认二进制保护、输入输出方式、进程重启方式和可观察反馈；涉及 BROP 时，额外确认地址状态能否跨次复用。</li>
+<li><strong>定位漏洞条件。</strong> 明确越界、悬空指针或其他异常操作的触发条件，区分正常分配器行为与真正可利用的程序缺陷。</li>
+<li><strong>画出相关布局。</strong> 画出栈、信号帧、动态解析表项或 chunk 的相关位置，分别标明物理相邻关系、链表关系、索引与偏移。</li>
+<li><strong>验证可控范围。</strong> 确认能控制的字节数、地址、寄存器与读写途径；不能把调试工具可读取的内容当成目标程序已有的信息泄露能力。</li>
+<li><strong>列清利用条件。</strong> 核对触发方式、布局、对齐、有效指针、版本、计数及完整性检查。学习 tcache poisoning 时，不把“修改 next”直接等同于任意地址分配。</li>
+<li><strong>构造最小验证并设置断点。</strong> 一次验证一个问题，先写预期再观察结果；使用 GDB 时设置关键断点，无法使用时采用可解释的替代观测方式，并注明限制。既有教学演示未使用 GDB。</li>
+<li><strong>稳定复现后再比较远程。</strong> 先确认本地重复运行结果一致，再比较远程的库版本、地址布局、交互与进程模型；没有远程验证记录时不宣称远程成功。</li>
+<li><strong>记录并从空白重写。</strong> 保存环境、操作、预期、实际结果、失败条件和解释；区分教学演示与个人独立完成，最终通过从空白重写检验能否独立复现。</li>
+</ol>
+</article><div class="post-copyright"><div class="post-copyright__author"><span class="post-copyright-meta"><i class="fas fa-circle-user fa-fw"></i>文章作者: </span><span class="post-copyright-info"><a href="https://lambda.monster">Lambda</a></span></div><div class="post-copyright__type"><span class="post-copyright-meta"><i class="fas fa-square-arrow-up-right fa-fw"></i>文章链接: </span><span class="post-copyright-info"><a href="https://lambda.monster/2026/12/06/%E5%91%A8%E6%8A%A5week7/">https://lambda.monster/2026/12/06/%E5%91%A8%E6%8A%A5week7/</a></span></div><div class="post-copyright__notice"><span class="post-copyright-meta"><i class="fas fa-circle-exclamation fa-fw"></i>版权声明: </span><span class="post-copyright-info">本博客所有文章除特别声明外，均采用 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" target="_blank">CC BY-NC-SA 4.0</a> 许可协议。转载请注明来源 <a href="https://lambda.monster" target="_blank">Blog！！！</a>！</span></div></div><div class="tag_share"><div class="post-meta__tag-list"><a class="post-meta__tags" href="/tags/%E5%91%A8%E6%8A%A5/">周报</a></div><div class="post-share"><div class="social-share" data-image="/img/avatar.jpg" data-sites="facebook,x,wechat,weibo,qq"></div><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/butterfly-extsrc@1.1.6/sharejs/dist/css/share.min.css" media="print" onload="this.media='all'"><script src="https://cdn.jsdelivr.net/npm/butterfly-extsrc@1.1.6/sharejs/dist/js/social-share.min.js" defer></script></div></div></div><div class="aside-content" id="aside-content"><div class="card-widget card-info text-center"><div class="avatar-img"><img src="/img/avatar.jpg" onerror="this.onerror=null;this.src='/img/friend_404.gif'" alt="avatar"/></div><div class="author-info-name">Lambda</div><div class="author-info-description"></div><div class="site-data"><a href="/archives/"><div class="headline">文章</div><div class="length-num">17</div></a><a href="/tags/"><div class="headline">标签</div><div class="length-num">13</div></a><a href="/categories/"><div class="headline">分类</div><div class="length-num">0</div></a></div></div><div class="card-widget card-announcement"><div class="item-headline"><i class="fas fa-bullhorn fa-shake"></i><span>公告</span></div><div class="announcement_content">你要康康我的笔记嘛(^q^)!!!<br> 那可以先康康这个吗→<a target="_blank" rel="noopener" href="http://localhost:4000/2026/10/25/README/">README</a></div></div><div class="sticky_layout"><div class="card-widget" id="card-toc"><div class="item-headline"><i class="fas fa-stream"></i><span>目录</span><span class="toc-percentage"></span></div><div class="toc-content"><ol class="toc"><li class="toc-item toc-level-1"><a class="toc-link" href="#%E5%91%A8%E6%8A%A5%EF%BC%9AFORTIFY%E3%80%81BROP%E3%80%81SROP-%C2%B7-%E5%8A%A8%E6%80%81%E8%A7%A3%E6%9E%90-%C2%B7-%E5%A0%86%E5%88%86%E9%85%8D%E5%99%A8"><span class="toc-number">1.</span> <span class="toc-text">周报：FORTIFY、BROP、SROP · 动态解析 · 堆分配器</span></a><ol class="toc-child"><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%AD%A6%E4%BA%86%E4%BB%80%E4%B9%88%EF%BC%9A"><span class="toc-number">1.1.</span> <span class="toc-text">学了什么：</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E4%B8%80%E3%80%81FORTIFY%EF%BC%9A%E9%83%A8%E5%88%86%E6%A3%80%E6%9F%A5%E4%B8%8D%E7%AD%89%E4%BA%8E%E5%85%A8%E5%B1%80%E9%98%B2%E6%8A%A4"><span class="toc-number">1.1.1.</span> <span class="toc-text">一、FORTIFY：部分检查不等于全局防护</span></a><ol class="toc-child"><li class="toc-item toc-level-4"><a class="toc-link" href="#1-FORTIFY-%E5%9C%A8%E5%81%9A%E4%BB%80%E4%B9%88"><span class="toc-number">1.1.1.1.</span> <span class="toc-text">1. FORTIFY 在做什么</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#2-%E4%B8%BA%E4%BB%80%E4%B9%88%E6%89%8B%E5%86%99%E5%BE%AA%E7%8E%AF%E4%B8%8D%E8%83%BD%E7%9B%B4%E6%8E%A5%E5%A5%97%E7%94%A8%E7%9B%B8%E5%90%8C%E7%BB%93%E8%AE%BA"><span class="toc-number">1.1.1.2.</span> <span class="toc-text">2. 为什么手写循环不能直接套用相同结论</span></a></li></ol></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E4%BA%8C%E3%80%81BROP%EF%BC%9A%E6%8E%A2%E6%B5%8B%E8%83%BD%E5%A4%9F%E7%B4%AF%E7%A7%AF%EF%BC%8C%E6%AF%94%E2%80%9C%E5%A4%9A%E8%AF%95%E5%87%A0%E6%AC%A1%E2%80%9D%E6%9B%B4%E9%87%8D%E8%A6%81"><span class="toc-number">1.1.2.</span> <span class="toc-text">二、BROP：探测能够累积，比“多试几次”更重要</span></a><ol class="toc-child"><li class="toc-item toc-level-4"><a class="toc-link" href="#1-%E7%9B%B2%E6%8E%A2%E6%B5%8B%E4%BE%9D%E8%B5%96%E5%8F%8D%E9%A6%88"><span class="toc-number">1.1.2.1.</span> <span class="toc-text">1. 盲探测依赖反馈</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#2-%E5%9C%B0%E5%9D%80%E7%8A%B6%E6%80%81%E5%BF%85%E9%A1%BB%E5%85%B7%E6%9C%89%E5%8F%AF%E5%A4%8D%E7%94%A8%E6%80%A7"><span class="toc-number">1.1.2.2.</span> <span class="toc-text">2. 地址状态必须具有可复用性</span></a></li></ol></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E4%B8%89%E3%80%81SROP%EF%BC%9A%E6%81%A2%E5%A4%8D%E5%AF%84%E5%AD%98%E5%99%A8%E9%9C%80%E8%A6%81%E8%A7%A6%E5%8F%91%E4%B8%8E%E5%B8%A7%E5%B8%83%E5%B1%80%E5%85%B1%E5%90%8C%E6%88%90%E7%AB%8B"><span class="toc-number">1.1.3.</span> <span class="toc-text">三、SROP：恢复寄存器需要触发与帧布局共同成立</span></a><ol class="toc-child"><li class="toc-item toc-level-4"><a class="toc-link" href="#1-%E6%99%AE%E9%80%9A-ret-%E4%B8%8E%E4%BF%A1%E5%8F%B7%E8%BF%94%E5%9B%9E%E4%B8%8D%E6%98%AF%E4%B8%80%E5%9B%9E%E4%BA%8B"><span class="toc-number">1.1.3.1.</span> <span class="toc-text">1. 普通 ret 与信号返回不是一回事</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#2-%E5%8F%91%E9%80%81%E4%BF%A1%E5%8F%B7%E5%B8%A7%E4%B8%8D%E4%BB%A3%E8%A1%A8%E8%87%AA%E5%8A%A8%E6%81%A2%E5%A4%8D%E5%AF%84%E5%AD%98%E5%99%A8"><span class="toc-number">1.1.3.2.</span> <span class="toc-text">2. 发送信号帧不代表自动恢复寄存器</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#3-%E5%B8%A7%E9%94%99%E4%BD%8D%E4%BC%9A%E6%94%B9%E5%8F%98%E5%AD%97%E6%AE%B5%E8%A7%A3%E9%87%8A"><span class="toc-number">1.1.3.3.</span> <span class="toc-text">3. 帧错位会改变字段解释</span></a></li></ol></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%9B%9B%E3%80%81%E5%8A%A8%E6%80%81%E8%A7%A3%E6%9E%90%EF%BC%9A%E6%8A%8A%E9%87%8D%E5%AE%9A%E4%BD%8D%E3%80%81%E7%AC%A6%E5%8F%B7%E5%92%8C%E5%AD%97%E7%AC%A6%E4%B8%B2%E8%BF%9E%E8%B5%B7%E6%9D%A5"><span class="toc-number">1.1.4.</span> <span class="toc-text">四、动态解析：把重定位、符号和字符串连起来</span></a><ol class="toc-child"><li class="toc-item toc-level-4"><a class="toc-link" href="#1-%E5%BB%B6%E8%BF%9F%E7%BB%91%E5%AE%9A%E7%9A%84%E5%9F%BA%E6%9C%AC%E5%85%B3%E7%B3%BB"><span class="toc-number">1.1.4.1.</span> <span class="toc-text">1. 延迟绑定的基本关系</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#2-st-name-%E6%98%AF%E5%81%8F%E7%A7%BB%EF%BC%8C%E4%B8%8D%E6%98%AF%E5%AD%97%E7%AC%A6%E4%B8%B2%E7%BB%9D%E5%AF%B9%E5%9C%B0%E5%9D%80"><span class="toc-number">1.1.4.2.</span> <span class="toc-text">2. st_name 是偏移，不是字符串绝对地址</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#3-%E7%AC%A6%E5%8F%B7%E7%B4%A2%E5%BC%95%E6%8C%89%E8%A1%A8%E9%A1%B9%E6%A7%BD%E4%BD%8D%E8%AE%A1%E7%AE%97"><span class="toc-number">1.1.4.3.</span> <span class="toc-text">3. 符号索引按表项槽位计算</span></a></li></ol></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E4%BA%94%E3%80%81%E5%A0%86%E7%AE%A1%E7%90%86%EF%BC%9A%E5%85%88%E7%90%86%E8%A7%A3%E6%AD%A3%E5%B8%B8%E8%B7%AF%E5%BE%84%EF%BC%8C%E5%86%8D%E5%88%86%E6%9E%90%E5%88%A9%E7%94%A8"><span class="toc-number">1.1.5.</span> <span class="toc-text">五、堆管理：先理解正常路径，再分析利用</span></a><ol class="toc-child"><li class="toc-item toc-level-4"><a class="toc-link" href="#1-%E8%AF%B7%E6%B1%82%E5%A4%A7%E5%B0%8F%E3%80%81chunk-%E5%A4%A7%E5%B0%8F%E5%92%8C%E7%94%A8%E6%88%B7%E5%8C%BA%E5%9F%9F%E4%B8%8D%E5%90%8C"><span class="toc-number">1.1.5.1.</span> <span class="toc-text">1. 请求大小、chunk 大小和用户区域不同</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#2-P-%E4%BD%8D%E6%8F%8F%E8%BF%B0%E7%9A%84%E6%98%AF%E7%89%A9%E7%90%86%E5%89%8D%E5%9D%97"><span class="toc-number">1.1.5.2.</span> <span class="toc-text">2. P 位描述的是物理前块</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#3-arena%E3%80%81tcache-%E5%92%8C-fastbin-%E7%9A%84%E5%85%B3%E7%B3%BB"><span class="toc-number">1.1.5.3.</span> <span class="toc-text">3. arena、tcache 和 fastbin 的关系</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#4-fastbin-%E8%A1%A5%E5%85%85-tcache-%E6%97%B6%E8%A6%81%E8%B7%9F%E8%B8%AA%E9%A1%BA%E5%BA%8F"><span class="toc-number">1.1.5.4.</span> <span class="toc-text">4. fastbin 补充 tcache 时要跟踪顺序</span></a></li></ol></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%85%AD%E3%80%81%E5%90%88%E5%B9%B6%E3%80%81top-%E4%B8%8E-unsorted-%E7%9A%84%E6%AD%A3%E5%B8%B8%E8%A1%8C%E4%B8%BA"><span class="toc-number">1.1.6.</span> <span class="toc-text">六、合并、top 与 unsorted 的正常行为</span></a><ol class="toc-child"><li class="toc-item toc-level-4"><a class="toc-link" href="#1-%E6%AD%A3%E5%B8%B8-unlink-%E6%98%AF%E6%91%98%E9%93%BE%E6%93%8D%E4%BD%9C"><span class="toc-number">1.1.6.1.</span> <span class="toc-text">1. 正常 unlink 是摘链操作</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#2-top-%E6%98%AF%E5%A0%86%E6%9C%AB%E5%B0%BE%E7%9A%84%E9%87%8D%E8%A6%81%E7%A9%BA%E9%97%B4%E6%9D%A5%E6%BA%90"><span class="toc-number">1.1.6.2.</span> <span class="toc-text">2. top 是堆末尾的重要空间来源</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#3-unsorted-%E6%98%AF%E6%9A%82%E5%AD%98%E4%B8%8E%E5%90%8E%E7%BB%AD%E5%A4%84%E7%90%86%E8%B7%AF%E5%BE%84%E7%9A%84%E4%B8%80%E9%83%A8%E5%88%86"><span class="toc-number">1.1.6.3.</span> <span class="toc-text">3. unsorted 是暂存与后续处理路径的一部分</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#4-%E5%9C%B0%E5%9D%80%E5%AD%98%E5%9C%A8%E4%B8%8E%E5%9C%B0%E5%9D%80%E6%B3%84%E9%9C%B2%E4%B8%8D%E5%90%8C"><span class="toc-number">1.1.6.4.</span> <span class="toc-text">4. 地址存在与地址泄露不同</span></a></li></ol></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E4%B8%83%E3%80%81Safe-Linking-%E4%B8%8E%E9%87%8D%E5%A4%8D%E9%87%8A%E6%94%BE%E6%A3%80%E6%9F%A5%E4%B8%8D%E6%98%AF%E5%90%8C%E4%B8%80%E6%9C%BA%E5%88%B6"><span class="toc-number">1.1.7.</span> <span class="toc-text">七、Safe-Linking 与重复释放检查不是同一机制</span></a><ol class="toc-child"><li class="toc-item toc-level-4"><a class="toc-link" href="#1-Safe-Linking-%E5%85%B3%E6%B3%A8%E9%93%BE%E6%8E%A5%E5%AD%98%E5%82%A8"><span class="toc-number">1.1.7.1.</span> <span class="toc-text">1. Safe-Linking 关注链接存储</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#2-tcache-%E6%A0%87%E8%AE%B0%E4%B8%8D%E7%AD%89%E4%BA%8E%E6%9C%80%E7%BB%88%E7%A1%AE%E8%AE%A4"><span class="toc-number">1.1.7.2.</span> <span class="toc-text">2. tcache 标记不等于最终确认</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#3-fasttop-%E6%A3%80%E6%9F%A5%E8%8C%83%E5%9B%B4%E6%9B%B4%E5%B1%80%E9%83%A8"><span class="toc-number">1.1.7.3.</span> <span class="toc-text">3. fasttop 检查范围更局部</span></a></li></ol></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%81%9A%E4%BA%86%E4%BB%80%E4%B9%88%E9%A2%98%EF%BC%9A"><span class="toc-number">1.2.</span> <span class="toc-text">做了什么题：</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%9B%BA%E5%AE%9A%E5%AE%9E%E6%93%8D%E6%B5%81%E7%A8%8B%EF%BC%9A"><span class="toc-number">1.3.</span> <span class="toc-text">固定实操流程：</span></a></li></ol></li></ol></div></div><div class="card-widget card-recent-post"><div class="item-headline"><i class="fas fa-history"></i><span>最新文章</span></div><div class="aside-list"><div class="aside-list-item no-cover"><div class="content"><a class="title" href="/2026/12/06/%E5%91%A8%E6%8A%A5week7/" title="周报week7">周报week7</a><time datetime="2026-12-06T06:06:43.196Z" title="发表于 2026-12-06 14:06:43">2026-12-06</time></div></div><div class="aside-list-item no-cover"><div class="content"><a class="title" href="/2026/11/29/%E5%91%A8%E6%8A%A5week6/" title="周报week6">周报week6</a><time datetime="2026-11-29T10:26:29.142Z" title="发表于 2026-11-29 18:26:29">2026-11-29</time></div></div><div class="aside-list-item no-cover"><div class="content"><a class="title" href="/2026/11/22/%E5%91%A8%E6%8A%A5week5/" title="周报week5">周报week5</a><time datetime="2026-11-22T07:09:05.128Z" title="发表于 2026-11-22 15:09:05">2026-11-22</time></div></div><div class="aside-list-item no-cover"><div class="content"><a class="title" href="/2026/11/15/%E5%91%A8%E6%8A%A5week4/" title="周报week4">周报week4</a><time datetime="2026-11-14T20:05:23.365Z" title="发表于 2026-11-15 04:05:23">2026-11-15</time></div></div><div class="aside-list-item no-cover"><div class="content"><a class="title" href="/2026/11/15/%E6%A0%88%E6%BA%A2%E5%87%BA%E5%9F%BA%E7%A1%80/" title="栈溢出">栈溢出</a><time datetime="2026-11-14T18:46:24.957Z" title="发表于 2026-11-15 02:46:24">2026-11-15</time></div></div></div></div></div></div></main><footer id="footer" style="background-color: #222222;"><div class="footer-other"><div class="footer-copyright"><span class="copyright">&copy;&nbsp;2025 - 2026 By Lambda</span></div></div></footer></div><div id="rightside"><div id="rightside-config-hide"><button id="readmode" type="button" title="阅读模式"><i class="fas fa-book-open"></i></button><button id="darkmode" type="button" title="日间和夜间模式切换"><i class="fas fa-adjust"></i></button><button id="hide-aside-btn" type="button" title="单栏和双栏切换"><i class="fas fa-arrows-alt-h"></i></button></div><div id="rightside-config-show"><button id="rightside-config" type="button" title="设置"><i class="fas fa-cog fa-spin"></i></button><button class="close" id="mobile-toc-button" type="button" title="目录"><i class="fas fa-list-ul"></i></button><button id="go-up" type="button" title="回到顶部"><span class="scroll-percent"></span><i class="fas fa-arrow-up"></i></button></div></div><div><script src="/js/utils.js?v=5.7.0"></script><script src="/js/main.js?v=5.7.0"></script><div class="js-pjax"></div><script async data-pjax src="//busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js"></script><div id="local-search"><div class="search-dialog"><nav class="search-nav"><span class="search-dialog-title">搜索</span><i class="fas fa-spinner fa-pulse" id="loading-status" hidden="hidden"></i><button class="search-close-button"><i class="fas fa-times"></i></button></nav><div class="text-center" id="loading-database"><i class="fas fa-spinner fa-pulse"></i><span>  数据加载中</span></div><div class="local-search-input"><input placeholder="请输入文本......" type="text"/></div><div id="local-search-results"></div><div class="ais-Pagination" id="local-search-pagination" style="display:none;"><ul class="ais-Pagination-list"></ul></div><div id="local-search-stats"></div></div><div id="search-mask"></div><script src="/js/search/local-search.js?v=5.7.0"></script></div></div></body></html>
