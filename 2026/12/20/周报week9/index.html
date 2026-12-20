@@ -1,0 +1,368 @@
+<!DOCTYPE html><html lang="zh-CN" data-theme="light"><head><meta charset="UTF-8"><meta http-equiv="X-UA-Compatible" content="IE=edge"><meta name="viewport" content="width=device-width, initial-scale=1.0,viewport-fit=cover"><title>周报week9 | Blog！！！</title><meta name="author" content="Lambda"><meta name="copyright" content="Lambda"><meta name="format-detection" content="telephone=no"><meta name="theme-color" content="#ffffff"><meta name="description" content="House of Lore、House of Einherjar、House of Orange、House of Force、House of Spirit，以及 glibc 2.43 删除 fastbin、2.29 top 门槛等版本实测">
+<meta property="og:type" content="article">
+<meta property="og:title" content="周报week9">
+<meta property="og:url" content="https://lambda.monster/2026/12/20/%E5%91%A8%E6%8A%A5week9/index.html">
+<meta property="og:site_name" content="Blog！！！">
+<meta property="og:description" content="House of Lore、House of Einherjar、House of Orange、House of Force、House of Spirit，以及 glibc 2.43 删除 fastbin、2.29 top 门槛等版本实测">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:image" content="https://lambda.monster/img/avatar.jpg">
+<meta property="article:published_time" content="2026-12-19T17:28:49.106Z">
+<meta property="article:modified_time" content="2026-12-19T17:28:49.106Z">
+<meta property="article:author" content="Lambda">
+<meta property="article:tag" content="周报">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:image" content="https://lambda.monster/img/avatar.jpg"><script type="application/ld+json">{
+  "@context": "https://schema.org",
+  "@type": "BlogPosting",
+  "headline": "周报week9",
+  "url": "https://lambda.monster/2026/12/20/%E5%91%A8%E6%8A%A5week9/",
+  "image": "https://lambda.monster/img/avatar.jpg",
+  "datePublished": "2026-12-19T17:28:49.106Z",
+  "dateModified": "2026-12-19T17:28:49.106Z",
+  "author": [
+    {
+      "@type": "Person",
+      "name": "Lambda",
+      "url": "https://lambda.monster"
+    }
+  ]
+}</script><link rel="shortcut icon" href="/img/favicon.png"><link rel="canonical" href="https://lambda.monster/2026/12/20/%E5%91%A8%E6%8A%A5week9/index.html"><link rel="preconnect" href="//cdn.jsdelivr.net"/><link rel="preconnect" href="//busuanzi.ibruce.info"/><link rel="stylesheet" href="/css/index.css?v=5.7.0"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@7.3.1/css/all.min.css"><script>
+    (() => {
+      
+    const saveToLocal = {
+      set: (key, value, ttl) => {
+        const data = { value }
+
+        if (ttl != null) {
+          data.expiry = Date.now() + ttl * 86400000
+        }
+
+        localStorage.setItem(key, JSON.stringify(data))
+      },
+      get: key => {
+        const itemStr = localStorage.getItem(key)
+        if (!itemStr) return
+
+        try {
+          const data = JSON.parse(itemStr)
+
+          if (data.expiry && Date.now() > data.expiry) {
+            localStorage.removeItem(key)
+            return
+          }
+
+          return data.value
+        } catch {
+          localStorage.removeItem(key)
+        }
+      }
+    }
+
+    const scriptCache = new Map()
+    const cssCache = new Map()
+    window.btf = {
+      saveToLocal,
+      getScript: (url, attr = {}) => {
+        if (scriptCache.has(url)) {
+          return scriptCache.get(url)
+        }
+
+        const promise = new Promise((resolve, reject) => {
+          const script = document.createElement('script')
+
+          script.src = url
+          script.async = true
+
+          for (const key in attr) {
+            script.setAttribute(key, attr[key])
+          }
+
+          script.onload = resolve
+          script.onerror = reject
+
+          document.head.appendChild(script)
+        })
+
+        scriptCache.set(url, promise)
+
+        return promise
+      },
+      getCSS: (url, id) => {
+        if (cssCache.has(url)) {
+          return cssCache.get(url)
+        }
+
+        const promise = new Promise((resolve, reject) => {
+          const link = document.createElement('link')
+
+          link.rel = 'stylesheet'
+          link.href = url
+
+          if (id) {
+            link.id = id
+          }
+
+          link.onload = resolve
+          link.onerror = reject
+
+          document.head.appendChild(link)
+        })
+
+        cssCache.set(url, promise)
+
+        return promise
+      },
+      addGlobalFn: (key, fn, name = false, parent = window) => {
+        if (!false && key.startsWith('pjax')) return
+        const globalFn = parent.globalFn || {}
+        globalFn[key] = globalFn[key] || {}
+        globalFn[key][name || Object.keys(globalFn[key]).length] = fn
+        parent.globalFn = globalFn
+      }
+    }
+  
+      
+      const metaThemeColor = document.querySelector('meta[name="theme-color"]')
+      const activateDarkMode = () => {
+        document.documentElement.dataset.theme = 'dark'
+        if (metaThemeColor !== null) {
+          metaThemeColor.setAttribute('content', '#0d0d0d')
+        }
+      }
+      const activateLightMode = () => {
+        document.documentElement.dataset.theme = 'light'
+        if (metaThemeColor !== null) {
+          metaThemeColor.setAttribute('content', '#ffffff')
+        }
+      }
+
+      btf.activateDarkMode = activateDarkMode
+      btf.activateLightMode = activateLightMode
+
+      const theme = saveToLocal.get('theme')
+    
+          theme === 'dark' ? activateDarkMode() : theme === 'light' ? activateLightMode() : null
+        
+      
+      const asideStatus = saveToLocal.get('aside-status')
+      if (asideStatus !== undefined) {
+        document.documentElement.classList.toggle('hide-aside', asideStatus === 'hide')
+      }
+    
+      
+    const detectApple = () => {
+      if (/iPad|iPhone|iPod|Macintosh/.test(navigator.userAgent)) {
+        document.documentElement.classList.add('apple')
+      }
+    }
+    detectApple()
+  
+    })()
+  </script><script>const GLOBAL_CONFIG = {
+  root: '/',
+  algolia: undefined,
+  localSearch: {"path":"/search.xml","preload":false,"top_n_per_article":1,"unescape":false,"pagination":{"enable":false,"hitsPerPage":8},"languages":{"hits_empty":"未找到符合您查询的内容：${query}","hits_stats":"共找到 ${hits} 篇文章"}},
+  translate: undefined,
+  highlight: {"plugin":"highlight.js","highlightCopy":true,"highlightLang":true,"highlightHeightLimit":false,"highlightFullpage":false,"highlightMacStyle":false},
+  copy: {
+    success: '复制成功',
+    error: '复制失败',
+    noSupport: '浏览器不支持'
+  },
+  relativeDate: {
+    homepage: false,
+    post: false
+  },
+  runtime: '',
+  dateSuffix: {
+    just: '刚刚',
+    min: '分钟前',
+    hour: '小时前',
+    day: '天前',
+    month: '个月前'
+  },
+  copyright: undefined,
+  lightbox: 'null',
+  Snackbar: undefined,
+  infinitegrid: {
+    js: 'https://cdn.jsdelivr.net/npm/@egjs/infinitegrid@4.13.0/dist/infinitegrid.min.js',
+    buttonText: '加载更多'
+  },
+  isPhotoFigcaption: false,
+  islazyloadPlugin: false,
+  isAnchor: false,
+  percent: {
+    toc: true,
+    rightside: false,
+  },
+  autoDarkmode: false
+}</script><script id="config-diff">var GLOBAL_CONFIG_SITE = {
+  title: '周报week9',
+  isHighlightShrink: false,
+  isToc: true,
+  pageType: 'post'
+}</script><link rel="stylesheet" href="/css/three-columns.css"><link rel="stylesheet" href="/css/post-banner.css"><meta name="generator" content="Hexo 8.1.2"></head><body><div id="sidebar"><div id="menu-mask"></div><div id="sidebar-menus"><div class="avatar-img text-center"><img src="/img/avatar.jpg" onerror="this.onerror=null;this.src='/img/friend_404.gif'" alt="avatar"/></div><div class="site-data text-center"><a href="/archives/"><div class="headline">文章</div><div class="length-num">19</div></a><a href="/tags/"><div class="headline">标签</div><div class="length-num">13</div></a><a href="/categories/"><div class="headline">分类</div><div class="length-num">0</div></a></div><div class="menus_items"><div class="menus_item"><a class="site-page" href="/"><i class="fa-fw fas fa-home"></i><span> 首页</span></a></div><div class="menus_item"><a class="site-page" href="/archives/"><i class="fa-fw fas fa-archive"></i><span> 归档</span></a></div><div class="menus_item"><a class="site-page" href="/categories/"><i class="fa-fw fas fa-folder"></i><span> 分类</span></a></div><div class="menus_item"><a class="site-page" href="/tags/"><i class="fa-fw fas fa-tags"></i><span> 标签</span></a></div></div></div></div><div class="post" id="body-wrap"><header class="post-bg" id="page-header" style="background-image: url(/img/post-banner.gif);"><nav id="nav"><span id="blog-info"><a class="nav-site-title" href="/"><span class="site-name">龟速学习中...</span></a><a class="nav-page-title" href="/"><span class="site-name">周报week9</span><span class="site-name"><i class="fa-solid fa-circle-arrow-left"></i><span>  返回首页</span></span></a></span><div id="menus"><div id="search-button"><span class="site-page social-icon search"><i class="fas fa-search fa-fw"></i><span> 搜索</span></span></div><div class="menus_items"><div class="menus_item"><a class="site-page" href="/"><i class="fa-fw fas fa-home"></i><span> 首页</span></a></div><div class="menus_item"><a class="site-page" href="/archives/"><i class="fa-fw fas fa-archive"></i><span> 归档</span></a></div><div class="menus_item"><a class="site-page" href="/categories/"><i class="fa-fw fas fa-folder"></i><span> 分类</span></a></div><div class="menus_item"><a class="site-page" href="/tags/"><i class="fa-fw fas fa-tags"></i><span> 标签</span></a></div></div><div id="toggle-menu"><span class="site-page"><i class="fas fa-bars fa-fw"></i></span></div></div></nav><div id="post-info"><h1 class="post-title">周报week9</h1><div id="post-meta"><div class="meta-firstline"><span class="post-meta-date"><i class="far fa-calendar-alt fa-fw post-meta-icon"></i><span class="post-meta-label">发表于</span><time class="post-meta-date-created" datetime="2026-12-19T17:28:49.106Z" title="发表于 2026-12-20 01:28:49">2026-12-20</time><span class="post-meta-separator">|</span><i class="fas fa-history fa-fw post-meta-icon"></i><span class="post-meta-label">更新于</span><time class="post-meta-date-updated" datetime="2026-12-19T17:28:49.106Z" title="更新于 2026-12-20 01:28:49">2026-12-20</time></span></div><div class="meta-secondline"><span class="post-meta-separator">|</span><span class="post-meta-pv-cv" id="" data-flag-title=""><i class="far fa-eye fa-fw post-meta-icon"></i><span class="post-meta-label">浏览量:</span><span id="busuanzi_value_page_pv"><i class="fa-solid fa-spinner fa-spin"></i></span></span></div></div></div></header><main class="layout" id="content-inner"><div id="post"><article class="container post-content" id="article-container"><h1 id="周报：House-of-Lore-·-Einherjar-·-Orange-·-Force-·-Spirit"><a href="#周报：House-of-Lore-·-Einherjar-·-Orange-·-Force-·-Spirit" class="headerlink" title="周报：House of Lore · Einherjar · Orange · Force · Spirit"></a>周报：House of Lore · Einherjar · Orange · Force · Spirit</h1><blockquote>
+<p>本周期整理<strong>从 House of Lore 开始，到 House of Spirit 为止</strong>的 House 系列内容：Lore（smallbin poisoning）、Einherjar（后向合并）、Orange（top 操纵与无显式 free 泄露）、Force（版本兴衰）、Spirit（tcache 伪块释放），并记录 glibc 2.43 环境下的版本差异实测。</p>
+<p>本文以 <strong>Linux、x86-64</strong> 为主要背景。主演示环境为 <strong>glibc 2.43（Ubuntu WSL）</strong>；版本差异（fastbin 移除、top 门槛、free 路径）经逐版本源码 grep 核实（2.23–2.43），Docker 不可用期间 2.39 容器对比挂起。</p>
+<p><strong>知识整理不等于全部独立掌握。</strong> 实操状态在文末单独标注。</p>
+</blockquote>
+<h2 id="学了什么："><a href="#学了什么：" class="headerlink" title="学了什么："></a>学了什么：</h2><h3 id="一、House-of-Lore：smallbin-poisoning-与-stash-副作用"><a href="#一、House-of-Lore：smallbin-poisoning-与-stash-副作用" class="headerlink" title="一、House of Lore：smallbin poisoning 与 stash 副作用"></a>一、House of Lore：smallbin poisoning 与 stash 副作用</h3><h4 id="1-机制：篡改已释放-smallbin-块的-bk"><a href="#1-机制：篡改已释放-smallbin-块的-bk" class="headerlink" title="1. 机制：篡改已释放 smallbin 块的 bk"></a>1. 机制：篡改已释放 smallbin 块的 bk</h4><p>House of Lore 篡改一个<strong>已释放</strong> smallbin 块的 <code>bk</code> 指针，使 malloc 最终返回任意地址 X：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><span class="line">污染 victim-&gt;bk = X - 0x10</span><br><span class="line">    ↓</span><br><span class="line">malloc 摘除 victim 后沿被污染的 bk 链继续</span><br><span class="line">    ↓</span><br><span class="line">第二次 malloc 返回 X 本身（而非把 libc 地址写进 X）</span><br></pre></td></tr></table></figure>
+
+<p>与 unsorted bin attack 对照：<strong>unsorted attack 的持久收益是”X 处存了 libc 地址”，Lore 的持久收益是”malloc 返回 X”</strong>。</p>
+<h4 id="2-版本差异：2-43-的-free-直接进-smallbin"><a href="#2-版本差异：2-43-的-free-直接进-smallbin" class="headerlink" title="2. 版本差异：2.43 的 free 直接进 smallbin"></a>2. 版本差异：2.43 的 free 直接进 smallbin</h4><ul>
+<li>2.43：小块（tcache 满后）<strong>直接进 smallbin</strong>。</li>
+<li>2.39&#x2F;2.31：一律<strong>先进 unsorted</strong>，需后续 malloc 排序才进 smallbin。</li>
+</ul>
+<p>这改变 Lore 的入 bin 路径：2.43 上 victim 释放后即在 smallbin，无需排序等待（2.39 容器对比待 Docker 可用时补）。</p>
+<h4 id="3-两道检查与预植"><a href="#3-两道检查与预植" class="headerlink" title="3. 两道检查与预植"></a>3. 两道检查与预植</h4><ul>
+<li>摘除检查 <code>bck-&gt;fd == victim</code>：必须在 <code>*X</code> 处<strong>预植 victim 块头</strong>，否则报 <code>smallbin double linked list corrupted</code>。</li>
+<li>stash 循环（2.31&#x2F;2.39&#x2F;2.43 均有）：会把伪块也 tcache_put，<strong>覆写伪块用户区</strong>（<code>*X</code> 写为编码 next、<code>*(X+8)</code> 写为 key）。伪块 bk 必须指向 bin 头（libc 泄露值）才能安全收尾。</li>
+</ul>
+<h4 id="4-验收"><a href="#4-验收" class="headerlink" title="4. 验收"></a>4. 验收</h4><p>思考题 Q3&#x2F;Q5 通过、Q2 通过（精确化），Q1&#x2F;Q4 经纠正（Q1 误以为”块不进 smallbin”，实为 malloc#1 走 tcache 弹块、污染未被消费）。类真题 lore_ctf 手动走通取得 FLAG{house_of_lore_solved}。独立 exp 与 5 道验收题挂起。</p>
+<hr>
+<h3 id="二、House-of-Einherjar：后向合并与空字节"><a href="#二、House-of-Einherjar：后向合并与空字节" class="headerlink" title="二、House of Einherjar：后向合并与空字节"></a>二、House of Einherjar：后向合并与空字节</h3><h4 id="1-机制：空字节清-P-位-伪造-prev-size-触发后向合并"><a href="#1-机制：空字节清-P-位-伪造-prev-size-触发后向合并" class="headerlink" title="1. 机制：空字节清 P 位 + 伪造 prev_size 触发后向合并"></a>1. 机制：空字节清 P 位 + 伪造 prev_size 触发后向合并</h4><p>off-by-one 写一个空字节到下一块 size 域最低字节（承接 week8 的空字节溢出基础）：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br></pre></td><td class="code"><pre><span class="line">清 P 位（prev_inuse）；victim size 低字节=0x01 时 size 不缩小</span><br><span class="line">    ↓</span><br><span class="line">free(victim) 时 P=0 → 后向合并</span><br><span class="line">    ↓</span><br><span class="line">prevsize = victim-&gt;prev_size（伪造）→ p = victim - prevsize（伪块 F）</span><br><span class="line">    ↓</span><br><span class="line">合并块 [F, F+S+victim_size) 整体进 bin → 覆盖 F 所在区域（重叠）</span><br></pre></td></tr></table></figure>
+
+<h4 id="2-伪块自指过-unlink-检查"><a href="#2-伪块自指过-unlink-检查" class="headerlink" title="2. 伪块自指过 unlink 检查"></a>2. 伪块自指过 unlink 检查</h4><p>伪块 F 的 <code>fd</code>&#x2F;<code>bk</code> 设为自身地址（自指），unlink 的 <code>fd-&gt;bk==p &amp;&amp; bk-&gt;fd==p</code> 平凡成立。因此需要<strong>堆地址泄露</strong>（自指指针是绝对地址）。</p>
+<h4 id="3-关键几何与配平"><a href="#3-关键几何与配平" class="headerlink" title="3. 关键几何与配平"></a>3. 关键几何与配平</h4><ul>
+<li>选 victim size 低字节&#x3D;0x01，空字节只清 P 位而不缩小 size——避开 poison null byte 的收缩复杂度。</li>
+<li>victim prev_size&#x3D;S 与 F-&gt;size&#x3D;S 必须配平（两道 <code>size vs prev_size</code> 检查同值满足）。</li>
+<li>需 tcache 满 + guard 防贴 top。</li>
+</ul>
+<h4 id="4-验收-1"><a href="#4-验收-1" class="headerlink" title="4. 验收"></a>4. 验收</h4><p>思考题 Q3&#x2F;Q4 通过，Q1&#x2F;Q2&#x2F;Q5 经纠正。类真题 einherjar_ctf 手动走通取得 FLAG{house_of_einherjar_solved}。独立 exp 与 6 道验收题挂起。</p>
+<hr>
+<h3 id="三、House-of-Orange：top-操纵与无显式-free-的泄露"><a href="#三、House-of-Orange：top-操纵与无显式-free-的泄露" class="headerlink" title="三、House of Orange：top 操纵与无显式 free 的泄露"></a>三、House of Orange：top 操纵与无显式 free 的泄露</h3><h4 id="1-机制：伪造-top-size-经-sysmalloc-把旧-top-送进-unsorted"><a href="#1-机制：伪造-top-size-经-sysmalloc-把旧-top-送进-unsorted" class="headerlink" title="1. 机制：伪造 top size 经 sysmalloc 把旧 top 送进 unsorted"></a>1. 机制：伪造 top size 经 sysmalloc 把旧 top 送进 unsorted</h4><figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br></pre></td><td class="code"><pre><span class="line">伪造 top size（fake）→ malloc 请求 nb &gt; fake - MINSIZE</span><br><span class="line">    ↓</span><br><span class="line">use_top 切分失败 → sysmalloc：brk 扩张，old_end 不再衔接实际堆尾</span><br><span class="line">    ↓</span><br><span class="line">调整分支：fencepost 收缩 old_size=(fake-0x20)&amp;~0xF，插两个 0x10 fencepost</span><br><span class="line">    ↓</span><br><span class="line">_int_free_chunk(old_top, fake-0x20) → 绕过 tcache → 直接进 UNSORTED（fd/bk=main_arena）</span><br><span class="line">    ↓</span><br><span class="line">后续 malloc 恰=释放后大小 → unsorted exact fit → 返回旧 top 区域 → 读前 8 字节=陈旧 libc 指针</span><br></pre></td></tr></table></figure>
+
+<p>与 unsorted 泄露同机制，新意在”<strong>无显式 free 的入 bin 路径</strong>“。</p>
+<h4 id="2-关键构建差异：sysmalloc-assert-页对齐"><a href="#2-关键构建差异：sysmalloc-assert-页对齐" class="headerlink" title="2. 关键构建差异：sysmalloc assert 页对齐"></a>2. 关键构建差异：sysmalloc assert 页对齐</h4><p>sysmalloc 有 assert 要求 old_end 页对齐（<code>old_end &amp; 0xFFF == 0</code>）——2.31&#x2F;2.39&#x2F;2.43 源码同款。Ubuntu 2.43 构建 assert 开启（伪造 0x501 直接 abort <code>assertion failed: sysmalloc</code>），发布构建 NDEBUG 关闭（典型 Docker CTF 镜像）。稳健几何：<code>fake = 0x2000 − (top &amp; 0xFFF)</code>（∈[0x1010,0x2000]、16 对齐、old_end 必落页边界、两类构建均过）。</p>
+<h4 id="3-FSOP-衔接（概览）"><a href="#3-FSOP-衔接（概览）" class="headerlink" title="3. FSOP 衔接（概览）"></a>3. FSOP 衔接（概览）</h4><p>2.23 时代旧链&#x3D;泄露→unsorted bin attack 覆写 <code>_IO_list_all</code>→伪造 FILE→exit&#x2F;abort 触发 FSOP。2.43 FSOP 已强化（vtable&#x2F;str_jumps 校验），旧链不可直接泛化；现代等价物（House of Apple 系列）另开单元，本周不计入。</p>
+<h4 id="4-验收-2"><a href="#4-验收-2" class="headerlink" title="4. 验收"></a>4. 验收</h4><p>orange_ctf 类真题建成并助手端到端验证 3&#x2F;3 SUCCESS。思考题 5 道已布置。学习者待独立解（手动或 exp）+ 答验收题；2.39 容器对比（NDEBUG 关闭 assert 的行为差异）待 Docker 可用时补。</p>
+<hr>
+<h3 id="四、House-of-Force：版本兴衰"><a href="#四、House-of-Force：版本兴衰" class="headerlink" title="四、House of Force：版本兴衰"></a>四、House of Force：版本兴衰</h3><h4 id="1-机制：篡改-top-size-回绕到任意地址"><a href="#1-机制：篡改-top-size-回绕到任意地址" class="headerlink" title="1. 机制：篡改 top size 回绕到任意地址"></a>1. 机制：篡改 top size 回绕到任意地址</h4><figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><span class="line">伪造 top size 巨大 → malloc 超大请求 R → nb = R + 0x10</span><br><span class="line">    ↓</span><br><span class="line">new_top = old_top + nb（模 2^64 回绕）→ 落到 target - 0x10</span><br><span class="line">    ↓</span><br><span class="line">第二次 malloc 返回 target</span><br></pre></td></tr></table></figure>
+
+<p>请求公式：<code>R = target − T − 0x20</code>（T 为 top 块头地址）。</p>
+<h4 id="2-版本兴衰：2-29-门槛杀死-Force"><a href="#2-版本兴衰：2-29-门槛杀死-Force" class="headerlink" title="2. 版本兴衰：2.29 门槛杀死 Force"></a>2. 版本兴衰：2.29 门槛杀死 Force</h4><p>逐版本源码 grep <code>corrupted top size</code>：</p>
+<table>
+<thead>
+<tr>
+<th>版本</th>
+<th>命中</th>
+<th>Force</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>2.23 &#x2F; 2.26 &#x2F; 2.27 &#x2F; 2.28</td>
+<td>0</td>
+<td>有效</td>
+</tr>
+<tr>
+<td>2.29 &#x2F; 2.30 &#x2F; 2.31 &#x2F; 2.39 &#x2F; 2.43</td>
+<td>1</td>
+<td>已死</td>
+</tr>
+</tbody></table>
+<p>2.29 起 use_top 加门槛 <code>size &gt; system_mem → &quot;malloc(): corrupted top size&quot;</code>，与 unsorted&#x2F;smallbin 的 <code>bck-&gt;fd==victim</code> 属同一波加固。</p>
+<h4 id="3-2-43-上-Force-的两道死亡"><a href="#3-2-43-上-Force-的两道死亡" class="headerlink" title="3. 2.43 上 Force 的两道死亡"></a>3. 2.43 上 Force 的两道死亡</h4><ul>
+<li><strong>门槛 abort</strong>：伪造 top &gt; system_mem → <code>corrupted top size</code>。</li>
+<li><strong>sysmalloc 返回 NULL</strong>：合法 fake 下巨请求无法切分 → sbrk 失败返回 NULL（不 abort）。</li>
+</ul>
+<p>结构不变量：<code>top 只前进 ∧ nb ≤ size ≤ system_mem ≤ 累计 brk ≤ 地址空间(~2^47) ≪ 2^64</code> → 回绕&#x2F;后退不可能。实测可达窗口 ~242MB，.bss（堆下方）与 libc（TB 级远）均不可达 → 对标准 CTF 目标实用价值≈0。</p>
+<h4 id="4-与-Orange-对照（Force-死、Orange-活的原因）"><a href="#4-与-Orange-对照（Force-死、Orange-活的原因）" class="headerlink" title="4. 与 Orange 对照（Force 死、Orange 活的原因）"></a>4. 与 Orange 对照（Force 死、Orange 活的原因）</h4><figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">Orange：top 操纵 = &quot;缩小&quot;（≤ system_mem，门槛安全）→ 收益在 unsorted + fencepost 泄露 → 活</span><br><span class="line">Force： top 操纵 = &quot;放大&quot;（&gt; system_mem，门槛致命）→ 回绕失效 → 死</span><br></pre></td></tr></table></figure>
+
+<h4 id="5-验收"><a href="#5-验收" class="headerlink" title="5. 验收"></a>5. 验收</h4><p>机制探针 force_probe.c 五测试（classic &#x2F; gate &#x2F; carve &#x2F; wrap &#x2F; grow）于 glibc 2.43 实测全部符合预期。无 CTF（2.43 已死），学习价值在理解 system_mem 门槛与 2.29 加固波；新旧版本差异（2.23–2.28 有效、2.29+ 失效）已讲解。</p>
+<hr>
+<h3 id="五、House-of-Spirit：tcache-伪块释放与-fastbin-移除"><a href="#五、House-of-Spirit：tcache-伪块释放与-fastbin-移除" class="headerlink" title="五、House of Spirit：tcache 伪块释放与 fastbin 移除"></a>五、House of Spirit：tcache 伪块释放与 fastbin 移除</h3><h4 id="1-核心发现：glibc-2-43-删除-fastbin"><a href="#1-核心发现：glibc-2-43-删除-fastbin" class="headerlink" title="1. 核心发现：glibc 2.43 删除 fastbin"></a>1. 核心发现：glibc 2.43 删除 fastbin</h4><p>源码 grep：malloc.c（2.43）中 fastbin <strong>0 命中</strong>，malloc-2.39.c 中 <strong>105 命中</strong>。上游 libc-alpha「Remove fastbins」补丁组 2025-12 落地、随 glibc 2.43 于 2026-01 发布；理由&#x3D;tcache 在分配与释放两侧都先于 fastbin，fastbin 冗余且多一层 arena 锁。</p>
+<p>经典 HoS&#x3D;free 伪块进 fastbin→malloc 返伪地址；2.43 fastbin 没了→<strong>HoS 改打 tcache</strong>。</p>
+<h4 id="2-机制：free-一块从没-malloc-过的伪造内存"><a href="#2-机制：free-一块从没-malloc-过的伪造内存" class="headerlink" title="2. 机制：free 一块从没 malloc 过的伪造内存"></a>2. 机制：free 一块从没 malloc 过的伪造内存</h4><figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><span class="line">.bss 造 16 对齐伪块 + 合法 size 域 + key 域=0</span><br><span class="line">    ↓</span><br><span class="line">free(伪指针) → tcache_put（tcache 路径无 next-size 检查、无堆边界检查）</span><br><span class="line">    ↓</span><br><span class="line">malloc 同尺寸 → 返回伪地址 → 经其写任意位置</span><br></pre></td></tr></table></figure>
+
+<p>tcache free 路径只查三关：misaligned（<code>invalid pointer</code>）、double-free key（<code>tcache_double_free_verify</code>）、bin 有位置（<code>num_slots</code>）。<strong>无需 libc 泄露、无需填&#x2F;排 tcache</strong>。</p>
+<h4 id="3-前提清单"><a href="#3-前提清单" class="headerlink" title="3. 前提清单"></a>3. 前提清单</h4><p>① 有 free(任意指针) 原语（UAF&#x2F;悬垂指针&#x2F;off-by-one 改指针）② 伪块 16 对齐 ③ size∈[0x20,0x410) 映射到 tcache bin ④ key 域≠tcache_key（设 0 即可，tcache_key 恒非 0）⑤ tcache bin 有空位（满则落 <code>_int_free_chunk</code> 合并路径，需 plausible next chunk）⑥ 目标内存可写。</p>
+<h4 id="4-验收-3"><a href="#4-验收-3" class="headerlink" title="4. 验收"></a>4. 验收</h4><p>思考题 Q3&#x2F;Q5 通过，Q1&#x2F;Q2&#x2F;Q4 经纠正（Q1 补”为什么”、Q2 第三关归属、Q4 补”为什么更难骗”）。类真题 hos_ctf 手动走通取得 FLAG{house_of_spirit_solved}，期间踩坑&#x3D;edit 写 win 的字节序错一字节（win&#x3D;0x401236 小端应 <code>3612400000000000</code>，误写 <code>0036124000000000</code>→area.fp&#x3D;win&lt;&lt;8→call 段错误），纠正后通过。独立 exp 与 5 道验收题挂起。</p>
+<hr>
+<h3 id="六、版本差异：以实测与官方出处为准"><a href="#六、版本差异：以实测与官方出处为准" class="headerlink" title="六、版本差异：以实测与官方出处为准"></a>六、版本差异：以实测与官方出处为准</h3><p>本周期确认并固化了以下版本事实（均本机实测 + 源码&#x2F;官方出处，不轻信旧教程）：</p>
+<table>
+<thead>
+<tr>
+<th>差异点</th>
+<th>结论</th>
+<th>依据</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>fastbin</td>
+<td>2.43 已移除</td>
+<td>malloc.c 0 命中 vs malloc-2.39.c 105 命中 + 上游补丁</td>
+</tr>
+<tr>
+<td>Force top 门槛</td>
+<td>2.29+ 加 <code>size&gt;system_mem</code>，Force 失效</td>
+<td>逐版本 grep <code>corrupted top size</code></td>
+</tr>
+<tr>
+<td>Lore free 路径</td>
+<td>2.43 小块直接进 smallbin；2.39&#x2F;2.31 先进 unsorted</td>
+<td>源码注释 + 探针</td>
+</tr>
+<tr>
+<td>Orange sysmalloc assert</td>
+<td>Ubuntu 2.43 assert 开启；发布构建 NDEBUG 关闭</td>
+<td>探针实测</td>
+</tr>
+</tbody></table>
+<p><strong>不能把旧版教程的机制默认套到 2.43</strong>：Force 需 2.23–2.28 容器；HoS 在 2.43 改打 tcache；Lore 的入 bin 路径受 free 路径版本差异影响。</p>
+<h2 id="做了什么题："><a href="#做了什么题：" class="headerlink" title="做了什么题："></a>做了什么题：</h2><blockquote>
+<p>这里只整理学习记录中确认的学习与实验，不补写未记录的题名，不将”学过”等同于完整利用已独立跑通。教学演示与个人独立实验分别标注。</p>
+</blockquote>
+<table>
+<thead>
+<tr>
+<th>知识块</th>
+<th>题目／练习</th>
+<th>训练点</th>
+<th>状态</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>House of Lore</td>
+<td>思考题 + lore_ctf（smallbin poisoning 打 FLAG）</td>
+<td>预植 victim 头、stash 覆写副作用、bk 污染</td>
+<td>手动真题通过（思考题已批改；exp 挂起）</td>
+</tr>
+<tr>
+<td>House of Einherjar</td>
+<td>思考题 + einherjar_ctf（后向合重叠）</td>
+<td>空字节清 P、自指伪块、size 配平</td>
+<td>手动真题通过（思考题已批改；exp 挂起）</td>
+</tr>
+<tr>
+<td>House of Orange</td>
+<td>orange_ctf（无显式 free 的 top 泄露）</td>
+<td>伪造 top size、sysmalloc、页对齐几何</td>
+<td>类真题建成（助手验证 3&#x2F;3）；学习者待独立解</td>
+</tr>
+<tr>
+<td>House of Force</td>
+<td>force_probe.c 机制探针（五测试）</td>
+<td>system_mem 门槛、版本兴衰、与 Orange 对照</td>
+<td>探针实测（2.43 已死，无 CTF）</td>
+</tr>
+<tr>
+<td>House of Spirit</td>
+<td>思考题 + hos_ctf（tcache 伪块释放）</td>
+<td>free(任意指针)、三关检查、小端字节序</td>
+<td>手动真题通过（思考题已批改；exp 挂起）</td>
+</tr>
+</tbody></table>
+<h2 id="固定实操流程："><a href="#固定实操流程：" class="headerlink" title="固定实操流程："></a>固定实操流程：</h2><ol>
+<li><strong>确认环境。</strong> 记录架构、glibc、编译方式与调试工具；本周期主环境为 glibc 2.43（Ubuntu WSL），版本差异经逐版本源码 grep 核实（2.23–2.43），Docker 不可用期间 2.39 容器对比挂起。</li>
+<li><strong>检查保护与交互。</strong> 确认二进制保护、输入输出方式、进程重启方式与可观察反馈；no-PIE 题目可直接使用固定地址目标。</li>
+<li><strong>定位漏洞条件。</strong> 明确 free(任意指针)&#x2F;UAF&#x2F;溢出越界的触发条件；确认写能力是否真实存在（返回目标指针 ≠ 已写入）。</li>
+<li><strong>画出相关布局。</strong> 画出 chunk 头、size 域、prev_size、链表指针的物理与逻辑关系，标明预植点（<code>*X</code>&#x3D;victim 头、伪块自指 fd&#x2F;bk）及每个可篡改字段的检查约束。</li>
+<li><strong>核对版本检查。</strong> 逐版本 grep 源码确认该技法的检查项（top 门槛、<code>bck-&gt;fd==victim</code>、<code>corrupted size vs. prev_size</code>、fastbin 是否存在），并说明失败报错对应哪一项；不轻信旧教程。</li>
+<li><strong>绕开缓存路径。</strong> 需要进 unsorted&#x2F;smallbin 的块必须 &gt; 1032 或占满 tcache；需要合并的布局必须绕开 tcache——先确认路径，再谈攻击。</li>
+<li><strong>构造最小验证并区分良性&#x2F;致命崩溃。</strong> 写回先于崩溃完成时 abort 属预期良性，从信号处理器或输出读取结果；检查失败类报错则回退重新核对前提。</li>
+<li><strong>增量 GDB 验证。</strong> 先写预期再观察结果，一次验证一个问题；观察堆状态用 pwndbg 核对 chunk 与 bin 实况。</li>
+<li><strong>记录并从空白重写。</strong> 保存环境、操作、预期、实际结果、失败条件和解释；区分教学演示与个人独立完成，最终通过独立编写 pwntools exp 检验能否独立复现。</li>
+</ol>
+</article><div class="post-copyright"><div class="post-copyright__author"><span class="post-copyright-meta"><i class="fas fa-circle-user fa-fw"></i>文章作者: </span><span class="post-copyright-info"><a href="https://lambda.monster">Lambda</a></span></div><div class="post-copyright__type"><span class="post-copyright-meta"><i class="fas fa-square-arrow-up-right fa-fw"></i>文章链接: </span><span class="post-copyright-info"><a href="https://lambda.monster/2026/12/20/%E5%91%A8%E6%8A%A5week9/">https://lambda.monster/2026/12/20/%E5%91%A8%E6%8A%A5week9/</a></span></div><div class="post-copyright__notice"><span class="post-copyright-meta"><i class="fas fa-circle-exclamation fa-fw"></i>版权声明: </span><span class="post-copyright-info">本博客所有文章除特别声明外，均采用 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" target="_blank">CC BY-NC-SA 4.0</a> 许可协议。转载请注明来源 <a href="https://lambda.monster" target="_blank">Blog！！！</a>！</span></div></div><div class="tag_share"><div class="post-meta__tag-list"><a class="post-meta__tags" href="/tags/%E5%91%A8%E6%8A%A5/">周报</a></div><div class="post-share"><div class="social-share" data-image="/img/avatar.jpg" data-sites="facebook,x,wechat,weibo,qq"></div><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/butterfly-extsrc@1.1.6/sharejs/dist/css/share.min.css" media="print" onload="this.media='all'"><script src="https://cdn.jsdelivr.net/npm/butterfly-extsrc@1.1.6/sharejs/dist/js/social-share.min.js" defer></script></div></div></div><div class="aside-content" id="aside-content"><div class="card-widget card-info text-center"><div class="avatar-img"><img src="/img/avatar.jpg" onerror="this.onerror=null;this.src='/img/friend_404.gif'" alt="avatar"/></div><div class="author-info-name">Lambda</div><div class="author-info-description"></div><div class="site-data"><a href="/archives/"><div class="headline">文章</div><div class="length-num">19</div></a><a href="/tags/"><div class="headline">标签</div><div class="length-num">13</div></a><a href="/categories/"><div class="headline">分类</div><div class="length-num">0</div></a></div></div><div class="card-widget card-announcement"><div class="item-headline"><i class="fas fa-bullhorn fa-shake"></i><span>公告</span></div><div class="announcement_content">你要康康我的笔记嘛(^q^)!!!<br> 那可以先康康这个吗→<a target="_blank" rel="noopener" href="http://localhost:4000/2026/10/25/README/">README</a></div></div><div class="sticky_layout"><div class="card-widget" id="card-toc"><div class="item-headline"><i class="fas fa-stream"></i><span>目录</span><span class="toc-percentage"></span></div><div class="toc-content"><ol class="toc"><li class="toc-item toc-level-1"><a class="toc-link" href="#%E5%91%A8%E6%8A%A5%EF%BC%9AHouse-of-Lore-%C2%B7-Einherjar-%C2%B7-Orange-%C2%B7-Force-%C2%B7-Spirit"><span class="toc-number">1.</span> <span class="toc-text">周报：House of Lore · Einherjar · Orange · Force · Spirit</span></a><ol class="toc-child"><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%AD%A6%E4%BA%86%E4%BB%80%E4%B9%88%EF%BC%9A"><span class="toc-number">1.1.</span> <span class="toc-text">学了什么：</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E4%B8%80%E3%80%81House-of-Lore%EF%BC%9Asmallbin-poisoning-%E4%B8%8E-stash-%E5%89%AF%E4%BD%9C%E7%94%A8"><span class="toc-number">1.1.1.</span> <span class="toc-text">一、House of Lore：smallbin poisoning 与 stash 副作用</span></a><ol class="toc-child"><li class="toc-item toc-level-4"><a class="toc-link" href="#1-%E6%9C%BA%E5%88%B6%EF%BC%9A%E7%AF%A1%E6%94%B9%E5%B7%B2%E9%87%8A%E6%94%BE-smallbin-%E5%9D%97%E7%9A%84-bk"><span class="toc-number">1.1.1.1.</span> <span class="toc-text">1. 机制：篡改已释放 smallbin 块的 bk</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#2-%E7%89%88%E6%9C%AC%E5%B7%AE%E5%BC%82%EF%BC%9A2-43-%E7%9A%84-free-%E7%9B%B4%E6%8E%A5%E8%BF%9B-smallbin"><span class="toc-number">1.1.1.2.</span> <span class="toc-text">2. 版本差异：2.43 的 free 直接进 smallbin</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#3-%E4%B8%A4%E9%81%93%E6%A3%80%E6%9F%A5%E4%B8%8E%E9%A2%84%E6%A4%8D"><span class="toc-number">1.1.1.3.</span> <span class="toc-text">3. 两道检查与预植</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#4-%E9%AA%8C%E6%94%B6"><span class="toc-number">1.1.1.4.</span> <span class="toc-text">4. 验收</span></a></li></ol></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E4%BA%8C%E3%80%81House-of-Einherjar%EF%BC%9A%E5%90%8E%E5%90%91%E5%90%88%E5%B9%B6%E4%B8%8E%E7%A9%BA%E5%AD%97%E8%8A%82"><span class="toc-number">1.1.2.</span> <span class="toc-text">二、House of Einherjar：后向合并与空字节</span></a><ol class="toc-child"><li class="toc-item toc-level-4"><a class="toc-link" href="#1-%E6%9C%BA%E5%88%B6%EF%BC%9A%E7%A9%BA%E5%AD%97%E8%8A%82%E6%B8%85-P-%E4%BD%8D-%E4%BC%AA%E9%80%A0-prev-size-%E8%A7%A6%E5%8F%91%E5%90%8E%E5%90%91%E5%90%88%E5%B9%B6"><span class="toc-number">1.1.2.1.</span> <span class="toc-text">1. 机制：空字节清 P 位 + 伪造 prev_size 触发后向合并</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#2-%E4%BC%AA%E5%9D%97%E8%87%AA%E6%8C%87%E8%BF%87-unlink-%E6%A3%80%E6%9F%A5"><span class="toc-number">1.1.2.2.</span> <span class="toc-text">2. 伪块自指过 unlink 检查</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#3-%E5%85%B3%E9%94%AE%E5%87%A0%E4%BD%95%E4%B8%8E%E9%85%8D%E5%B9%B3"><span class="toc-number">1.1.2.3.</span> <span class="toc-text">3. 关键几何与配平</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#4-%E9%AA%8C%E6%94%B6-1"><span class="toc-number">1.1.2.4.</span> <span class="toc-text">4. 验收</span></a></li></ol></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E4%B8%89%E3%80%81House-of-Orange%EF%BC%9Atop-%E6%93%8D%E7%BA%B5%E4%B8%8E%E6%97%A0%E6%98%BE%E5%BC%8F-free-%E7%9A%84%E6%B3%84%E9%9C%B2"><span class="toc-number">1.1.3.</span> <span class="toc-text">三、House of Orange：top 操纵与无显式 free 的泄露</span></a><ol class="toc-child"><li class="toc-item toc-level-4"><a class="toc-link" href="#1-%E6%9C%BA%E5%88%B6%EF%BC%9A%E4%BC%AA%E9%80%A0-top-size-%E7%BB%8F-sysmalloc-%E6%8A%8A%E6%97%A7-top-%E9%80%81%E8%BF%9B-unsorted"><span class="toc-number">1.1.3.1.</span> <span class="toc-text">1. 机制：伪造 top size 经 sysmalloc 把旧 top 送进 unsorted</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#2-%E5%85%B3%E9%94%AE%E6%9E%84%E5%BB%BA%E5%B7%AE%E5%BC%82%EF%BC%9Asysmalloc-assert-%E9%A1%B5%E5%AF%B9%E9%BD%90"><span class="toc-number">1.1.3.2.</span> <span class="toc-text">2. 关键构建差异：sysmalloc assert 页对齐</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#3-FSOP-%E8%A1%94%E6%8E%A5%EF%BC%88%E6%A6%82%E8%A7%88%EF%BC%89"><span class="toc-number">1.1.3.3.</span> <span class="toc-text">3. FSOP 衔接（概览）</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#4-%E9%AA%8C%E6%94%B6-2"><span class="toc-number">1.1.3.4.</span> <span class="toc-text">4. 验收</span></a></li></ol></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%9B%9B%E3%80%81House-of-Force%EF%BC%9A%E7%89%88%E6%9C%AC%E5%85%B4%E8%A1%B0"><span class="toc-number">1.1.4.</span> <span class="toc-text">四、House of Force：版本兴衰</span></a><ol class="toc-child"><li class="toc-item toc-level-4"><a class="toc-link" href="#1-%E6%9C%BA%E5%88%B6%EF%BC%9A%E7%AF%A1%E6%94%B9-top-size-%E5%9B%9E%E7%BB%95%E5%88%B0%E4%BB%BB%E6%84%8F%E5%9C%B0%E5%9D%80"><span class="toc-number">1.1.4.1.</span> <span class="toc-text">1. 机制：篡改 top size 回绕到任意地址</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#2-%E7%89%88%E6%9C%AC%E5%85%B4%E8%A1%B0%EF%BC%9A2-29-%E9%97%A8%E6%A7%9B%E6%9D%80%E6%AD%BB-Force"><span class="toc-number">1.1.4.2.</span> <span class="toc-text">2. 版本兴衰：2.29 门槛杀死 Force</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#3-2-43-%E4%B8%8A-Force-%E7%9A%84%E4%B8%A4%E9%81%93%E6%AD%BB%E4%BA%A1"><span class="toc-number">1.1.4.3.</span> <span class="toc-text">3. 2.43 上 Force 的两道死亡</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#4-%E4%B8%8E-Orange-%E5%AF%B9%E7%85%A7%EF%BC%88Force-%E6%AD%BB%E3%80%81Orange-%E6%B4%BB%E7%9A%84%E5%8E%9F%E5%9B%A0%EF%BC%89"><span class="toc-number">1.1.4.4.</span> <span class="toc-text">4. 与 Orange 对照（Force 死、Orange 活的原因）</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#5-%E9%AA%8C%E6%94%B6"><span class="toc-number">1.1.4.5.</span> <span class="toc-text">5. 验收</span></a></li></ol></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E4%BA%94%E3%80%81House-of-Spirit%EF%BC%9Atcache-%E4%BC%AA%E5%9D%97%E9%87%8A%E6%94%BE%E4%B8%8E-fastbin-%E7%A7%BB%E9%99%A4"><span class="toc-number">1.1.5.</span> <span class="toc-text">五、House of Spirit：tcache 伪块释放与 fastbin 移除</span></a><ol class="toc-child"><li class="toc-item toc-level-4"><a class="toc-link" href="#1-%E6%A0%B8%E5%BF%83%E5%8F%91%E7%8E%B0%EF%BC%9Aglibc-2-43-%E5%88%A0%E9%99%A4-fastbin"><span class="toc-number">1.1.5.1.</span> <span class="toc-text">1. 核心发现：glibc 2.43 删除 fastbin</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#2-%E6%9C%BA%E5%88%B6%EF%BC%9Afree-%E4%B8%80%E5%9D%97%E4%BB%8E%E6%B2%A1-malloc-%E8%BF%87%E7%9A%84%E4%BC%AA%E9%80%A0%E5%86%85%E5%AD%98"><span class="toc-number">1.1.5.2.</span> <span class="toc-text">2. 机制：free 一块从没 malloc 过的伪造内存</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#3-%E5%89%8D%E6%8F%90%E6%B8%85%E5%8D%95"><span class="toc-number">1.1.5.3.</span> <span class="toc-text">3. 前提清单</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#4-%E9%AA%8C%E6%94%B6-3"><span class="toc-number">1.1.5.4.</span> <span class="toc-text">4. 验收</span></a></li></ol></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%85%AD%E3%80%81%E7%89%88%E6%9C%AC%E5%B7%AE%E5%BC%82%EF%BC%9A%E4%BB%A5%E5%AE%9E%E6%B5%8B%E4%B8%8E%E5%AE%98%E6%96%B9%E5%87%BA%E5%A4%84%E4%B8%BA%E5%87%86"><span class="toc-number">1.1.6.</span> <span class="toc-text">六、版本差异：以实测与官方出处为准</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%81%9A%E4%BA%86%E4%BB%80%E4%B9%88%E9%A2%98%EF%BC%9A"><span class="toc-number">1.2.</span> <span class="toc-text">做了什么题：</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%9B%BA%E5%AE%9A%E5%AE%9E%E6%93%8D%E6%B5%81%E7%A8%8B%EF%BC%9A"><span class="toc-number">1.3.</span> <span class="toc-text">固定实操流程：</span></a></li></ol></li></ol></div></div><div class="card-widget card-recent-post"><div class="item-headline"><i class="fas fa-history"></i><span>最新文章</span></div><div class="aside-list"><div class="aside-list-item no-cover"><div class="content"><a class="title" href="/2026/12/20/%E5%91%A8%E6%8A%A5week9/" title="周报week9">周报week9</a><time datetime="2026-12-19T17:28:49.106Z" title="发表于 2026-12-20 01:28:49">2026-12-20</time></div></div><div class="aside-list-item no-cover"><div class="content"><a class="title" href="/2026/12/13/%E5%91%A8%E6%8A%A5week8/" title="周报week8">周报week8</a><time datetime="2026-12-13T07:20:40.016Z" title="发表于 2026-12-13 15:20:40">2026-12-13</time></div></div><div class="aside-list-item no-cover"><div class="content"><a class="title" href="/2026/12/06/%E5%91%A8%E6%8A%A5week7/" title="周报week7">周报week7</a><time datetime="2026-12-06T06:06:43.196Z" title="发表于 2026-12-06 14:06:43">2026-12-06</time></div></div><div class="aside-list-item no-cover"><div class="content"><a class="title" href="/2026/11/29/%E5%91%A8%E6%8A%A5week6/" title="周报week6">周报week6</a><time datetime="2026-11-29T10:26:29.142Z" title="发表于 2026-11-29 18:26:29">2026-11-29</time></div></div><div class="aside-list-item no-cover"><div class="content"><a class="title" href="/2026/11/22/%E5%91%A8%E6%8A%A5week5/" title="周报week5">周报week5</a><time datetime="2026-11-22T07:09:05.128Z" title="发表于 2026-11-22 15:09:05">2026-11-22</time></div></div></div></div></div></div></main><footer id="footer" style="background-color: #222222;"><div class="footer-other"><div class="footer-copyright"><span class="copyright">&copy;&nbsp;2025 - 2026 By Lambda</span></div></div></footer></div><div id="rightside"><div id="rightside-config-hide"><button id="readmode" type="button" title="阅读模式"><i class="fas fa-book-open"></i></button><button id="darkmode" type="button" title="日间和夜间模式切换"><i class="fas fa-adjust"></i></button><button id="hide-aside-btn" type="button" title="单栏和双栏切换"><i class="fas fa-arrows-alt-h"></i></button></div><div id="rightside-config-show"><button id="rightside-config" type="button" title="设置"><i class="fas fa-cog fa-spin"></i></button><button class="close" id="mobile-toc-button" type="button" title="目录"><i class="fas fa-list-ul"></i></button><button id="go-up" type="button" title="回到顶部"><span class="scroll-percent"></span><i class="fas fa-arrow-up"></i></button></div></div><div><script src="/js/utils.js?v=5.7.0"></script><script src="/js/main.js?v=5.7.0"></script><div class="js-pjax"></div><script async data-pjax src="//busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js"></script><div id="local-search"><div class="search-dialog"><nav class="search-nav"><span class="search-dialog-title">搜索</span><i class="fas fa-spinner fa-pulse" id="loading-status" hidden="hidden"></i><button class="search-close-button"><i class="fas fa-times"></i></button></nav><div class="text-center" id="loading-database"><i class="fas fa-spinner fa-pulse"></i><span>  数据加载中</span></div><div class="local-search-input"><input placeholder="请输入文本......" type="text"/></div><div id="local-search-results"></div><div class="ais-Pagination" id="local-search-pagination" style="display:none;"><ul class="ais-Pagination-list"></ul></div><div id="local-search-stats"></div></div><div id="search-mask"></div><script src="/js/search/local-search.js?v=5.7.0"></script></div></div></body></html>
